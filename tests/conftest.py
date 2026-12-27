@@ -15,6 +15,7 @@ def apart_from_the_real_app(tmp_path_factory, monkeypatch):
         module, folder = sys.modules["forge_master.ui.app"], tmp_path_factory.mktemp("app")
         monkeypatch.setattr(module, "CLOSE_WAIT_MS", 60_000)
         monkeypatch.setattr(module, "LOG_PATH", folder / "session.log")
+        monkeypatch.setattr(module, "STORAGE_DIRECTORY", folder)
         monkeypatch.setattr(module, "BUGS_DIRECTORY", folder / "bug reports")
         monkeypatch.setattr(module, "show_file", lambda path: None)
 

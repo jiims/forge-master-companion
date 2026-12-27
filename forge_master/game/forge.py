@@ -9,10 +9,19 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Mapping
 
 from ._data import GAME
 
 _FORGE = GAME["forge"]
+
+# From a table that a player sent, not from the game's files as the rest is: its prices and times are the
+# same as those, so these are taken to be right as well. By the level that is left.
+_GEMS = (
+    1, 2, 4, 8, 17, 63, 109, 155, 201, 247, 293, 339, 385, 431, 477, 523, 569, 638, 707, 776, 845,
+    914, 983, 1056, 1125, 1194, 1264, 1333, 1402, 1472, 1541, 1610, 1679, 1749, 4058, 4197, 4335,
+    4474, 4612, 4751, 4890, 5028, 5167, 5305, 5444, 5582, 5721, 5860, 5998,
+)
 
 MAX_ASCENSION: int = len(_FORGE["ascension_costs"])
 
@@ -73,3 +82,32 @@ def upgrade(level: int) -> ForgeUpgrade | None:
     cost, steps, seconds = _FORGE["upgrades"][level - 1]
     # The game divides first and drops the remainder, so 100000 in 3 steps costs 99999.
     return ForgeUpgrade(level, cost // steps * steps, steps, seconds)
+
+
+@dataclass(frozen=True, slots=True)
+class Climb:
+    """Everything that is to be paid and waited for on the way from one level to another."""
+
+    coins: float
+    seconds: float
+    gems: float
+    """For skipping all of the waiting."""
+
+
+def climb(level: int, goal: int, bonuses: Mapping[str, float] | None = None) -> Climb:
+    """With what the tech tree takes off, by its node types. None of it if ``goal`` is not higher."""
+    bonuses = bonuses or {}
+    discount, speed = 1 - bonuses.get("ForgeUpgradeCost", 0.0), 1 + bonuses.get("ForgeTimerSpeed", 0.0)
+    steps = [upgrade(left) for left in range(level, goal)]
+    if None in steps:
+        raise ValueError(f"there is no forge level {goal}")
+    return Climb(
+        discount * sum(step.coins for step in steps), sum(step.seconds for step in steps) / speed,
+        # What is skipped is the time, so less of it is taken to cost less.
+        sum(_GEMS[left - 1] for left in range(level, goal)) / speed,
+    )
+
+
+def first_level(age_index: int) -> int:
+    """The lowest level at which this age drops."""
+    return next(level for level in range(1, max_level(MAX_ASCENSION) + 1) if age_chances(level)[age_index])

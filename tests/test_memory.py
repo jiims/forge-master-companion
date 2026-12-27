@@ -150,9 +150,52 @@ def test_the_player_is_warned_before_memory_runs_out(window, monkeypatch) -> Non
         window._check_memory()
         assert len(told) == calls, gigabytes
     alert, event, title, text, trouble = told[0]
-    assert (alert, event, title, trouble) == ("trouble", "trouble", "alert_memory", True)
+    assert (alert, event, title, trouble) == ("memory", "trouble", "alert_memory", True)
     assert "11.0 of 80 GB" in text and "HD-Player.exe 33.0 GB" in text
     assert notes.note(title, window._translate, text).title.endswith("low on memory")
+
+
+def test_the_player_chooses_when_to_be_warned(window, monkeypatch) -> None:
+    used, told = [6.0], []
+    monkeypatch.setattr(memory, "use", lambda: memory.Use(12 << 30, 80 << 30, 0, (), int(used[0] * (1 << 30))))
+    monkeypatch.setattr(window, "_call", lambda *given, **_: told.append(given[2:4]))
+    page = window._settings_page
+    window._check_memory()
+    assert not told and page.memory_alerts == {"left"}  # exactly 15% is left
+    assert "uses 6.0 GB" in page._memory_now.text() and "(15%)" in page._memory_now.text()
+    page._limits["left"].setValue(20)
+    window._check_memory()
+    assert [title for title, _ in told] == ["alert_memory"]
+    page._warns["left"].setChecked(False)
+    page._warns["emulator"].setChecked(True)
+    page._limits["emulator"].setValue(8)
+    for now, calls in ((8, 1), (8.1, 2), (30, 2), (7, 2), (9, 2), (6, 2), (9, 3)):
+        used[0] = now
+        window._check_memory()
+        assert len(told) == calls, now
+    assert told[1][0] == "alert_emulator" and "8.1 GB" in told[1][1]
+    page._limits["emulator"].setValue(5)  # another limit is asked for, so it is news again
+    window._check_memory()
+    assert len(told) == 4
+    window._store_profile()
+    kept = app.Progress.load(app.PROGRESS_PATH)
+    assert (kept.memory_left, kept.memory_used, kept.memory_alerts) == (20, 5, {"emulator"})
+
+
+def test_the_choices_of_version_1_1_are_kept() -> None:
+    read = app.Progress.from_dict
+    assert read({}).memory_alerts == read({"alerts": ["trouble"]}).memory_alerts == {"left"}
+    assert read({"alerts": ["timers"]}).memory_alerts == frozenset()
+    assert read({"memory_left": 900, "memory_used": 0, "watch_every": 3}).to_dict().items() >= {
+        "memory_left": 50, "memory_used": 2, "watch_every": 5}.items()
+
+
+@pytest.mark.parametrize("name, known", [
+    ("HD-Player.exe", True), ("dnplayer.exe", True), ("Ld9BoxHeadless.exe", True), ("MuMuVMHeadless.exe", True),
+    ("chrome.exe", False), ("pythonw.exe", False),
+])
+def test_emulators_are_known_by_name(name, known) -> None:
+    assert memory.is_emulator(name) is known
 
 
 def test_the_log_tells_when_a_program_began_to_grow(window, monkeypatch) -> None:

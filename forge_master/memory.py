@@ -10,7 +10,7 @@ import ctypes
 import errno
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cv2
 
@@ -23,9 +23,11 @@ WINDOWS_ERRORS = frozenset({8, 14, 1455})
 WORDS = ("bad allocation", "bad_alloc", "insufficient memory", "memoryerror", "0xc000012d", "failed to allocate memory")
 MOST_PROGRAMS = 5
 GIGABYTE, MEGABYTE = 1 << 30, 1 << 20
-# With less than this share of it left, memory is running low. There has to be more than the second
-# share again before that is news once more.
-LOW, PLENTY = 0.15, 0.25
+# Of all emulators together. BlueStacks, LDPlayer, MuMu, Nox and MEmu, each with what its machine runs in.
+EMULATORS = (
+    "hd-player", "dnplayer", "ldplayer", "ld9boxheadless", "ldvboxheadless", "ldboxheadless", "mumu", "nemu",
+    "nox", "memu", "vboxheadless",
+)
 
 SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX = 0x0001, 0x0002
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
@@ -74,6 +76,8 @@ class Use:
     own: int
     programs: tuple[tuple[str, int], ...]
     """The biggest ones, the biggest first. One that runs several times counts as one."""
+    emulator: int = 0
+    """What the emulators have, or 0 if none runs that is known."""
 
     @property
     def share_left(self) -> float:
@@ -88,6 +92,45 @@ class Use:
             f"{self.left / GIGABYTE:.1f} of {self.most / GIGABYTE:.1f} GB left, "
             f"this app {self.own / MEGABYTE:.0f} MB, biggest: {self.biggest or 'unknown'}"
         )
+
+
+def is_emulator(program: str) -> bool:
+    return program.lower().startswith(EMULATORS)
+
+
+@dataclass(slots=True)
+class Watch:
+    """Says when to warn. Each limit is 0 if the player does not want to hear of it."""
+
+    least_left: int = 0
+    """In percent of what Windows can give."""
+    most_used: int = 0
+    """By the emulator, in GB."""
+    _told: set[str] = field(default_factory=set)
+
+    def look(self, used: Use) -> list[str]:
+        """What has just become true, of "left" and "emulator". It is news again only after it was
+        clearly over: a value that goes up and down around the limit is told once."""
+        left, taken = 100 * used.share_left, used.emulator / GIGABYTE
+        found = []
+        for name, limit, now, over in (
+            ("left", self.least_left, left < self.least_left, left > self.least_left + 10),
+            ("emulator", self.most_used, taken > self.most_used, taken < 0.8 * self.most_used),
+        ):
+            if not limit or over:
+                self._told.discard(name)
+            elif now and name not in self._told:
+                self._told.add(name)
+                found.append(name)
+        return found
+
+    def set(self, least_left: int, most_used: int) -> None:
+        """Another limit is another question, whatever was told about the one of before."""
+        if least_left != self.least_left:
+            self._told.discard("left")
+        if most_used != self.most_used:
+            self._told.discard("emulator")
+        self.least_left, self.most_used = least_left, most_used
 
 
 def use() -> Use | None:
@@ -149,4 +192,5 @@ def _ask_windows() -> Use:
     return Use(
         status.commit_left, status.commit, private(kernel.GetCurrentProcess()),
         tuple(sizes.most_common(MOST_PROGRAMS)),
+        sum(size for name, size in sizes.items() if is_emulator(name)),
     )

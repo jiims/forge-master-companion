@@ -4,12 +4,18 @@ from pathlib import Path
 
 from PySide6.QtCore import QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QLineEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLineEdit, QSpinBox, QVBoxLayout, QWidget
 
+from forge_master import __version__
 from forge_master.discord import is_address
-from forge_master.domain.progress import ALERTS, DISCORD, THEMES
+from forge_master.domain.progress import (
+    ALERTS, DISCORD, MEMORY_LEFT_RANGE, MEMORY_USED_RANGE, THEMES, WATCH_EVERY, Progress,
+)
+from forge_master.memory import GIGABYTE, Use
 from forge_master.ui.scan_pages import ScanBar
 from forge_master.ui.translations import Translator
+from forge_master.ui.updates import Updater
+from forge_master.update import KEY_PAGE, is_key
 from forge_master.ui.widgets import Switch, button, card, chip, flow, label, row, scrolled, segment
 
 
@@ -24,20 +30,31 @@ class SettingsPage(QWidget):
     webhook_tried = Signal()
     report_asked = Signal(str)
     """With what the player wrote about it."""
+    watching_changed = Signal()
+    """How often to look at the game while there is only waiting to do."""
+    memory_changed = Signal()
+    key_changed = Signal(str)
+    """One that GitHub could have given, or an empty text."""
+    updates_changed = Signal()
+    """Whether to look for new versions without being asked."""
 
     def __init__(
-        self, translate: Translator, storage: Path, reports: Path, explorer: Path, planner: str, bugs: Path
+        self, translate: Translator, storage: Path, reports: Path, explorer: Path, planner: str, bugs: Path,
+        updater: Updater,
     ) -> None:
         super().__init__()
         self._translate = translate
         self._storage = storage
+        self._updater = updater
         content = QWidget()
         layout = QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(16)
         QVBoxLayout(self).addWidget(scrolled(content))
 
-        self._titles = {name: label("heading") for name in ("look", "alerts", "discord", "bugs", "explorer", "files")}
+        self._titles = {name: label("heading") for name in (
+            "look", "updates", "waiting", "memory", "alerts", "discord", "bugs", "explorer", "files",
+        )}
         holder, column = card()
         self._looks = {name: button() for name in THEMES}
         choice, self._look_group = segment(self._looks.values(), self)
@@ -46,6 +63,10 @@ class SettingsPage(QWidget):
         column.addWidget(self._titles["look"])
         column.addLayout(row(choice, None))
         layout.addWidget(holder)
+
+        layout.addWidget(self._build_updates())
+        layout.addWidget(self._build_waiting())
+        layout.addWidget(self._build_memory())
 
         holder, column = card()
         column.addWidget(self._titles["alerts"])
@@ -127,6 +148,126 @@ class SettingsPage(QWidget):
         layout.addWidget(holder)
         layout.addStretch(1)
 
+    def _build_updates(self) -> QWidget:
+        holder, column = card()
+        self._update_state, self._update_look = label(wrap=True), button()
+        self._update_look.clicked.connect(self._updater.look)
+        self._find_updates = Switch()
+        self._find_updates.toggled.connect(self.updates_changed)
+        self._key_hint, self._key, self._key_make = label("small", wrap=True), QLineEdit(), button()
+        self._key.setEchoMode(QLineEdit.EchoMode.PasswordEchoOnEdit)
+        self._key.textChanged.connect(self._on_key)
+        self._key_make.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(KEY_PAGE)))
+        state = row(self._update_state, self._update_look, spacing=14)
+        state.setStretch(0, 1)
+        line = row(self._key, self._key_make, spacing=14)
+        line.setStretch(0, 1)
+        column.addWidget(self._titles["updates"])
+        column.addLayout(state)
+        column.addWidget(self._find_updates)
+        column.addWidget(self._key_hint)
+        column.addLayout(line)
+        self._updater.changed.connect(self.show_update)
+        return holder
+
+    def _build_waiting(self) -> QWidget:
+        holder, column = card()
+        self._paces = {seconds: button() for seconds in WATCH_EVERY}
+        choice, self._pace_group = segment(self._paces.values(), self)
+        for made in self._paces.values():
+            made.clicked.connect(self.watching_changed)
+        self._waiting_hint = label("small", wrap=True)
+        column.addWidget(self._titles["waiting"])
+        column.addLayout(row(choice, None))
+        column.addWidget(self._waiting_hint)
+        return holder
+
+    def _build_memory(self) -> QWidget:
+        holder, column = card()
+        self._limits = {"left": QSpinBox(), "emulator": QSpinBox()}
+        self._limits["left"].setRange(*MEMORY_LEFT_RANGE)
+        self._limits["emulator"].setRange(*MEMORY_USED_RANGE)
+        self._warns = {name: Switch() for name in self._limits}
+        self._memory_now, self._memory_hint = label("muted", wrap=True), label("small", wrap=True)
+        self._used: Use | None = None
+        column.addWidget(self._titles["memory"])
+        for name, box in self._limits.items():
+            box.setKeyboardTracking(False)
+            box.valueChanged.connect(self.memory_changed)
+            self._warns[name].toggled.connect(self.memory_changed)
+            self._warns[name].toggled.connect(box.setEnabled)
+            column.addLayout(row(self._warns[name], box, None, spacing=14))
+        column.addWidget(self._memory_now)
+        column.addWidget(self._memory_hint)
+        return holder
+
+    @property
+    def watch_every(self) -> int:
+        return next((seconds for seconds, made in self._paces.items() if made.isChecked()), WATCH_EVERY[0])
+
+    @property
+    def memory_alerts(self) -> frozenset[str]:
+        return frozenset(name for name, made in self._warns.items() if made.isChecked())
+
+    @property
+    def memory_left(self) -> int:
+        return self._limits["left"].value()
+
+    @property
+    def memory_used(self) -> int:
+        return self._limits["emulator"].value()
+
+    @property
+    def find_updates(self) -> bool:
+        return self._find_updates.isChecked()
+
+    def load_choices(self, progress: Progress, key: str) -> None:
+        """What came with version 1.2."""
+        self._paces[progress.watch_every].setChecked(True)
+        made = (*self._limits.values(), *self._warns.values(), self._find_updates, self._key)
+        for widget in made:
+            widget.blockSignals(True)
+        self._limits["left"].setValue(progress.memory_left)
+        self._limits["emulator"].setValue(progress.memory_used)
+        for name, switch in self._warns.items():
+            switch.setChecked(name in progress.memory_alerts)
+            self._limits[name].setEnabled(name in progress.memory_alerts)
+        self._find_updates.setChecked(progress.find_updates)
+        self._key.setText(key)
+        for widget in made:
+            widget.blockSignals(False)
+        self.show_update()
+
+    def show_memory(self, used: Use | None) -> None:
+        """What is in use now, to choose the limits by."""
+        self._used = used
+        if used is None:
+            self._memory_now.setText("")
+        else:
+            words = {
+                "left": f"{used.left / GIGABYTE:.1f}", "most": f"{used.most / GIGABYTE:.0f}",
+                "percent": round(100 * used.share_left), "emulator": f"{used.emulator / GIGABYTE:.1f}",
+            }
+            self._memory_now.setText(self._translate("memory_now" if used.emulator else "memory_now_alone", **words))
+        self._memory_now.setVisible(used is not None)
+
+    @Slot()
+    def _on_key(self) -> None:
+        text = self._key.text().strip()
+        if not text or is_key(text):
+            self.key_changed.emit(text)
+
+    @Slot()
+    def show_update(self) -> None:
+        updater, words = self._updater, {"mine": __version__}
+        if updater.release is not None:
+            words["version"] = updater.release.version
+        key = f"update_is_{updater.state or 'unknown'}"
+        if updater.state == "failed":
+            key = updater.problem
+        self._update_state.setText(self._translate(key, percent=updater.percent, **words))
+        self._update_look.setEnabled(not updater.busy)
+
     @staticmethod
     def _open_folder(folder: Path) -> None:
         folder.mkdir(parents=True, exist_ok=True)
@@ -189,6 +330,22 @@ class SettingsPage(QWidget):
             made.setText(translate(f"alert_{name}"))
         for name, made in self._events.items():
             made.setText(translate(f"discord_event_{name}"))
+        self.show_update()
+        self._update_look.setText(translate("update_look"))
+        self._find_updates.setText(translate("update_by_itself"))
+        self._key_hint.setText(translate("update_key_hint"))
+        self._key.setPlaceholderText(translate("update_key"))
+        self._key.setAccessibleName(translate("update_key"))
+        self._key_make.setText(translate("update_key_make"))
+        for seconds, made in self._paces.items():
+            made.setText(translate(f"waiting_{seconds}"))
+        self._waiting_hint.setText(translate("waiting_hint"))
+        for name, made in self._warns.items():
+            made.setText(translate(f"memory_warn_{name}"))
+            self._limits[name].setSuffix(translate(f"memory_unit_{name}"))
+            self._limits[name].setAccessibleName(translate(f"memory_warn_{name}"))
+        self._memory_hint.setText(translate("memory_hint"))
+        self.show_memory(self._used)
         self._discord_which.setText(translate("discord_which"))
         self._alerts_hint.setText(translate("alerts_hint"))
         self._try.setText(translate("alert_try"))

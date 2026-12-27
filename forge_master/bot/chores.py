@@ -125,6 +125,8 @@ class Live:
     """What "Do everything" does."""
     skill_tech: float | None = None
     """The bonus of the Skill Damage techs, as a fraction, if the tech tree is known."""
+    watch_every: float = WATCH_PAUSE
+    """Seconds from one picture to the next while there is only waiting to do."""
 
 
 class Switched:
@@ -908,6 +910,10 @@ class Errands:
             part.busy = on
 
     @property
+    def _pause(self) -> float:
+        return WATCH_PAUSE if self._live is None else self._live.watch_every
+
+    @property
     def greeting(self) -> str:
         missions = self._missions is not None if self._live is None else self._live.missions
         return "mission_watching" if missions else "chores_watching"
@@ -922,7 +928,7 @@ class Errands:
                 if not connected:
                     connected = True
                     self._emit(BotEvent(EventLevel.INFO, greeting, {}))
-                self._stop.wait(BUSY_PAUSE if self.look(frame) else WATCH_PAUSE)
+                self._stop.wait(BUSY_PAUSE if self.look(frame) else self._pause)
             except DeviceError as error:
                 if connected:
                     self._emit(BotEvent(EventLevel.WARNING, "mission_no_phone", {"error": str(error)}))

@@ -108,9 +108,26 @@ weaker the account could get and still win. That takes about 40 seconds on two c
 
 Measured on BlueStacks 5.22 (27 December 2026): each `screencap` leaves about 0.25 to 0.4 MB behind in `HD-Player.exe`,
 raw or PNG, and nothing but a restart of BlueStacks frees it. Without this app it stayed flat. So whatever only waits takes a
-picture every 5 seconds (`WATCH_PAUSE` and `WAIT_PAUSE` in `bot/missions.py`, `NO_LIST_PAUSE` in `bot/scanner.py`).
-`_check_memory` in `ui/app.py` warns when less than 15% of what Windows can give is left (`memory.py`), and writes
-the biggest programs to the log every 10 minutes. One case is not explained: 42.6 GB after a night, several times what was measured.
+picture every 5 seconds, or every second if the player picks that in Settings (`Live.watch_every`; `WATCH_PAUSE` in
+`bot/missions.py` and `NO_LIST_PAUSE` in `bot/scanner.py` are what counts without a window). `memory.Watch` says when to
+warn: with less than so many percent left of what Windows can give, or with more than so many GB in all programs of
+`memory.EMULATORS` together. `_check_memory` in `ui/app.py` asks it, and writes the biggest programs to the log every 10 minutes. One case is not explained: 42.6 GB after a night, several times what was measured.
+
+## Updates
+
+`update.py` asks GitHub for the latest release and takes the asset that ends in `-windows.zip`. So a new version is out as
+soon as a release with a higher number (`v1.3`) and that zip is published, and `__version__` in the zip has to be the same number.
+
+1. The app downloads the zip to `update` in its own folder, compares the SHA-256 that GitHub gives, and unpacks it to `update/new`.
+   A Python without packages goes to `update/run`, since Windows does not move a folder that a program runs from.
+2. It starts `install.py` with that Python and closes. `install.py` waits for it to end, stops adb, renames the old folders to
+   `update/old` and the new ones into their place, and opens the app. If one can't be moved, all go back. What it did is in
+   `update.log` in the settings folder.
+3. The new version removes `update`.
+
+A private repository needs a fine-grained token of the player's with *Contents: read*. It is kept in `update.key` in the settings
+folder, encrypted for the Windows account (DPAPI), and is not in `progress.json`, the log or bug reports. Never put a token in the
+code or the zip. In a public repository no token is needed.
 
 ## Bug reports
 
@@ -225,3 +242,9 @@ notification.
 
 `tests/test_loop_against_a_game.py` plays the loop against a simulated game that animates, and
 `tests/test_end_to_end.py` does the same with recorded screens and real OCR.
+
+## Forge prices
+
+Odds, prices and times come from the game's files (`game/data/game.json`). A player's table of all 50 levels (27 December 2026) has the
+same prices and times, and the same odds but for rounding to one decimal. The gems for skipping a wait are only in that table
+(`_GEMS` in `game/forge.py`). A gem is worth about 7 minutes at every level, so less waiting, through the tech tree, is taken to cost fewer.

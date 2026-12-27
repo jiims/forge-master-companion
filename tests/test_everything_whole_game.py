@@ -63,7 +63,7 @@ def test_one_press_does_all_six_parts_with_a_mission_in_between(monkeypatch, art
     keeper = DoEverything(
         game, CardReader(ocr, matcher), TechReader(ocr), HatcheryReader(ocr), emit, DailyPlan(),
         DailyReader(ocr), wishes, frozenset(PARTS),
-        missions=app._mission_keeper(game, ocr, screen, emit, reconnector),
+        missions=app._mission_keeper(game, ocr, screen, emit, reconnector, app.Live(True, wishes, DailyPlan())),
     )
     keeper.collect_reward = reconnector.collect
     keeper.run_everything()
