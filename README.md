@@ -52,6 +52,8 @@ You need 64-bit Windows 10 (1809 or later) or Windows 11.
 7. Start with **Only advise**. Open a few items yourself and check that the app reads them correctly.
 8. Go to the game's main screen and press **Start**.
 
+From version 1.2 the app updates itself: when a new version is out, a bar at the top says so, and **Update now** downloads it and opens it. While this repository is private, *Settings > Updates* needs a GitHub key once, and explains how to make it.
+
 Python and adb are included, so there is nothing to install. Windows may warn you about the download because it isn't signed: *More info*, then *Run anyway*.
 
 > [!CAUTION]
@@ -69,7 +71,7 @@ Python and adb are included, so there is nothing to install. Windows may warn yo
 
 - It has mostly been used on an emulator at 1080x1920. If a screen looks different on your phone, please open an issue.
 - Build advice and win chances are estimates. The battle engine is a community rebuild, not the game's own code.
-- Your settings and scans stay on your PC. The only thing the app sends anywhere is a Discord message, and only if you paste in a webhook address.
+- Your settings and scans stay on your PC. The app sends a Discord message only if you paste in a webhook address. It asks GitHub whether there is a new version, which you can switch off in Settings.
 - Bug reports are saved as zips next to the app. They contain screenshots of your game, so look inside before you attach one to a public issue.
 
 ## Running from source

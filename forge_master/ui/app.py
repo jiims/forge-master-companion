@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from forge_master import __version__, bug_report, memory
+from forge_master import __version__, bug_report, memory, update
 from forge_master.discord import Field
 from forge_master.domain.timers import Timer
 from forge_master.bot.build_scanner import BuildScanned, BuildScanner
@@ -110,6 +110,7 @@ from forge_master.ui.settings_page import SettingsPage
 from forge_master.ui.tech_page import TechPage
 from forge_master.ui.timers_page import TimersPage
 from forge_master.ui.translations import Translator
+from forge_master.ui.updates import Updater
 from forge_master.ui.widgets import (
     Column, NavDelegate, Switch, TileLayout, button, card, chip, clear, flow, label, row, scrolled, segment,
     wheel_needs_focus,
@@ -147,6 +148,8 @@ MEMORY_SILENCE = 1800.0
 # What the biggest programs use is written to the log this often, to see later when it began to grow.
 MEMORY_LOG_SECONDS = 600
 CLOSE_WAIT_MS = 3000
+# Not at once: opening the app takes the computer long enough.
+FIRST_UPDATE_MS, UPDATE_MS = 5_000, 6 * 3600 * 1000
 TIMER_CHECK_MS = 15_000
 # The totals of the session report are written this often while the helper runs.
 TALLY_SAVE_SECONDS = 60
@@ -247,13 +250,14 @@ def _reconnector(
 
 def _mission_keeper(
     client: AdbClient, ocr: OcrEngine, reader: ScreenReader, emit: Callable[[object], None],
-    reconnector: Reconnector,
+    reconnector: Reconnector, live: Live,
 ) -> MissionKeeper:
     def has_item(frame) -> bool:
         return reader.analyze(frame, read_text=False).state is ScreenState.ITEM_POPUP
 
     return MissionKeeper(
-        client, RallyReader(ocr), partial(_is_main, reader), has_item, emit, reconnector.look
+        client, RallyReader(ocr), partial(_is_main, reader), has_item, emit, reconnector.look,
+        lambda: live.watch_every,
     )
 
 
@@ -277,7 +281,7 @@ def _errands(
 ) -> tuple[Errands, Reconnector]:
     """What is seen to beside the forging, and what brings a lost game back."""
     reconnector = _reconnector(client, ocr, reader, emit)
-    keeper = Switched(_mission_keeper(client, ocr, reader, emit, reconnector), live, reconnector.look)
+    keeper = Switched(_mission_keeper(client, ocr, reader, emit, reconnector, live), live, reconnector.look)
     eyes = CardReader(ocr, matcher), TechReader(ocr), HatcheryReader(ocr)
     chores = ChoreKeeper(client, *eyes, emit, live.wishes, DIAGNOSTICS_DIRECTORY, DailyReader(ocr))
     chores.collect_reward = reconnector.collect
@@ -390,7 +394,8 @@ class ScanWorker(QObject):
             screen = ScreenReader(ocr, StatMatcher(catalog))
             self._reconnector = _reconnector(self._client, ocr, screen, emit)
             missions = Switched(
-                _mission_keeper(self._client, ocr, screen, emit, self._reconnector), self._live, self._reconnector.look
+                _mission_keeper(self._client, ocr, screen, emit, self._reconnector, self._live), self._live,
+                self._reconnector.look,
             )
             if self._mode == "scan_tech":
                 self._scanner = TechScanner(self._client, reader, TechReader(ocr), emit)
@@ -522,7 +527,7 @@ class IdleWorker(QObject):
             if self._keep is not None:
                 scanner = Scanner(
                     self._client, CardReader(ocr, matcher), self.event.emit, self._keep,
-                    errands.look,
+                    errands.look, lambda: self._live.watch_every,
                 )
                 self._parts.append(scanner)
             if self._stopped:
@@ -572,7 +577,8 @@ class MainWindow(QMainWindow):
         self._worker: BotWorker | ScanWorker | AdviceWorker | IdleWorker | None = None
         # What to start as soon as the missions and the locking have made way.
         self._next: Callable[[], None] | None = None
-        self._closing = self._starting = False
+        self._closing = self._starting = self._handing_over = False
+        self._updater = Updater(application_directory(), self)
         self._trying_webhook = False
         self._kinds_read: set[str] = set()
         """What the scan that runs has seen of what can be ascended."""
@@ -594,7 +600,7 @@ class MainWindow(QMainWindow):
         self._reported: set[str] = set()
         self._reported_at = float("-inf")
         self._memory_told_at = self._idle_not_before = float("-inf")
-        self._memory_low = False
+        self._memory_watch = memory.Watch()
         self._memory_logged_at = float("-inf")
         self._writing: threading.Thread | None = None
         self._report_path: Path | None = None
@@ -625,11 +631,16 @@ class MainWindow(QMainWindow):
         self._reminder_timer.timeout.connect(self._check_timers)
         self._reminder_timer.timeout.connect(self._check_memory)
 
+        self._update_timer = QTimer(self)
+        self._update_timer.setInterval(UPDATE_MS)
+        self._update_timer.timeout.connect(self._look_for_updates)
+
         self.setMinimumSize(1160, 780)
         self.resize(1280, 880)
         self.setWindowIcon(theme.app_icon())
         wheel_needs_focus()
         self._alerts = Alerts(self, self._bring_up)
+        self._updater.key = update.load_key(STORAGE_DIRECTORY)
         self._build()
         self._load_profile()
         self._load_progress()
@@ -670,6 +681,7 @@ class MainWindow(QMainWindow):
         self._presets_page.target_chosen.connect(self._choose_target)
         self._tech_page = TechPage(self._translate)
         self._tech_page.changed.connect(self._schedule_save)
+        self._tech_page.changed.connect(self._show_forge_costs)
         for page in (
             self._advice_page, self._ascension_page, self._build_page, self._gear_page, self._units_page,
             self._tech_page, self._forge_page, self._timers_page, self._dailies_page,
@@ -683,7 +695,8 @@ class MainWindow(QMainWindow):
         self._timers_page.eggs_changed.connect(self._on_eggs_changed)
         self._dailies_page.changed.connect(self._on_dailies_changed)
         self._settings_page = SettingsPage(
-            self._translate, STORAGE_DIRECTORY, REPORTS_DIRECTORY, EXPLORER_DIRECTORY, PLANNER_URL, BUGS_DIRECTORY
+            self._translate, STORAGE_DIRECTORY, REPORTS_DIRECTORY, EXPLORER_DIRECTORY, PLANNER_URL, BUGS_DIRECTORY,
+            self._updater,
         )
         self._settings_page.report_asked.connect(self._report_by_hand)
         self._settings_page.scan_bar.scan_requested.connect(self.start_scan)
@@ -693,6 +706,12 @@ class MainWindow(QMainWindow):
         self._settings_page.alert_tried.connect(self._try_alert)
         self._settings_page.webhook_changed.connect(self._on_webhook)
         self._settings_page.webhook_tried.connect(self._try_webhook)
+        self._settings_page.watching_changed.connect(self._schedule_save)
+        self._settings_page.watching_changed.connect(self._restart_idle)
+        self._settings_page.memory_changed.connect(self._on_memory_limits)
+        self._settings_page.memory_changed.connect(self._schedule_save)
+        self._settings_page.key_changed.connect(self._on_key)
+        self._settings_page.updates_changed.connect(self._schedule_save)
         self._alerts.discord_answered.connect(self._on_discord)
 
         self._pages = QStackedWidget()
@@ -716,6 +735,7 @@ class MainWindow(QMainWindow):
         content.setSpacing(18)
         content.addLayout(self._build_top_bar())
         content.addWidget(self._build_trouble())
+        content.addWidget(self._build_update_bar())
         content.addWidget(self._pages, stretch=1)
         columns.addLayout(content, stretch=1)
         self.setCentralWidget(central)
@@ -868,6 +888,131 @@ class MainWindow(QMainWindow):
         self._trouble_what: tuple[str, dict[str, Any]] | None = None
         self._trouble.hide()
         return self._trouble
+
+    def _build_update_bar(self) -> QWidget:
+        """Shows on every page that there is a new version, until it is waved away."""
+        self._update_bar, column = card(margin=14, spacing=6)
+        self._update_text, self._update_news = label(wrap=True), button("link")
+        self._update_go, self._update_hide = button(), button()
+        self._update_news.clicked.connect(self._open_release)
+        self._update_go.clicked.connect(self._on_update)
+        self._update_hide.clicked.connect(self._on_update_hidden)
+        line = row(self._update_text, self._update_news, self._update_go, self._update_hide, spacing=12)
+        line.setStretch(0, 1)
+        column.addLayout(line)
+        self._update_note = ""
+        """How the last update went, until there is something newer to say."""
+        self._update_waved = ""
+        """The version that the player does not want to hear of now."""
+        self._updater.changed.connect(self._on_updater)
+        self._show_update_bar()
+        return self._update_bar
+
+    @Slot()
+    def _on_updater(self) -> None:
+        self._update_note = "" if self._updater.release is not None else self._update_note
+        self._show_update_bar()
+        if self._updater.state == "ready" and not self._handing_over and self._is_free():
+            self._put_update_in_place()
+
+    def _is_free(self) -> bool:
+        """Whether nothing runs that the player started, and that closing the app would break off."""
+        return not self._starting and (self._worker is None or isinstance(self._worker, IdleWorker))
+
+    def _show_update_bar(self) -> None:
+        translate, updater = self._translate, self._updater
+        state, release = updater.state, updater.release
+        shown = release is not None and (state in ("fetching", "ready") or release.version != self._update_waved)
+        self._update_bar.setVisible(shown or bool(self._update_note))
+        if shown:
+            key = updater.problem if state == "failed" else "update_is_found" if state == "checking" else f"update_is_{state}"
+            if state == "fetching" and updater.percent == 100:
+                key = "update_is_unpacking"
+            self._update_text.setText(
+                translate(key, version=release.version, mine=__version__, percent=updater.percent)
+            )
+        elif self._update_note:
+            self._update_text.setText(translate(self._update_note, mine=__version__))
+        self._update_news.setVisible(shown and updater.can_install)
+        self._update_go.setVisible(shown and state != "fetching")
+        self._update_news.setText(translate("update_news"))
+        self._update_go.setText(translate(
+            "update_page" if not updater.can_install else "update_restart" if state == "ready" else "update_now"
+        ))
+        self._update_hide.setVisible(state != "ready")
+        self._update_hide.setText(translate(
+            "report_hide" if not shown else "update_cancel" if state == "fetching" else "update_later"
+        ))
+
+    @Slot()
+    def _open_release(self) -> None:
+        if self._updater.release is not None:
+            QDesktopServices.openUrl(QUrl(self._updater.release.page))
+
+    @Slot()
+    def _on_update(self) -> None:
+        if not self._updater.can_install:
+            self._open_release()
+        elif self._updater.state == "ready":
+            self._put_update_in_place()
+        else:
+            self._updater.fetch()
+
+    @Slot()
+    def _on_update_hidden(self) -> None:
+        if self._updater.state == "fetching":
+            self._updater.cancel()
+            return
+        self._update_note = ""
+        if self._updater.release is not None:
+            self._update_waved = self._updater.release.version
+        self._show_update_bar()
+
+    def _put_update_in_place(self) -> None:
+        self._log.write(f"update | to {self._updater.release.version}")
+        self._store_profile()
+        try:
+            update.hand_over(application_directory(), STORAGE_DIRECTORY)
+        except OSError as error:
+            self._log.write(f"update | {error}")
+            self._updater.fail("update_no_write")
+            return
+        self._handing_over = True
+        self.close()
+
+    @Slot()
+    def _look_for_updates(self) -> None:
+        if self._settings_page.find_updates:
+            self._updater.look()
+
+    def begin_updates(self, arguments: Iterable[str]) -> None:
+        """Once the window is open. ``arguments`` tell whether an update has just been put in place."""
+        if update.UPDATED in arguments or update.NOT_UPDATED in arguments:
+            self._update_note = "update_was_done" if update.UPDATED in arguments else "update_not_done"
+            self._show_update_bar()
+        if self._updater.can_install:
+            # It may have to wait for what put the update in place, and that must not hold up the window.
+            threading.Thread(target=update.clean_up, args=(application_directory(),), daemon=True).start()
+        QTimer.singleShot(FIRST_UPDATE_MS, self._look_for_updates)
+        self._update_timer.start()
+
+    @Slot(str)
+    def _on_key(self, key: str) -> None:
+        self._updater.key = key
+        try:
+            update.save_key(STORAGE_DIRECTORY, key)
+        except OSError as error:
+            self._append(BotEvent(EventLevel.WARNING, "profile_save_failed", {"error": str(error)}))
+        if key:
+            self._updater.look()
+
+    @Slot()
+    def _on_memory_limits(self) -> None:
+        page = self._settings_page
+        self._memory_watch.set(
+            page.memory_left if "left" in page.memory_alerts else 0,
+            page.memory_used if "emulator" in page.memory_alerts else 0,
+        )
 
     def _name_trouble(self) -> None:
         translate = self._translate
@@ -1373,16 +1518,18 @@ class MainWindow(QMainWindow):
         if now - self._memory_logged_at >= MEMORY_LOG_SECONDS:
             self._memory_logged_at = now
             self._log.write(f"memory | {used}")
-        if used.share_left > memory.PLENTY:
-            self._memory_low = False
-        elif used.share_left < memory.LOW and not self._memory_low:
-            self._memory_low = True
-            self._log.write(f"memory low | {used}")
-            text = self._translate(
-                "memory_low", left=f"{used.left / memory.GIGABYTE:.1f}", most=f"{used.most / memory.GIGABYTE:.0f}",
-                biggest=used.biggest,
-            )
-            self._call("trouble", "trouble", "alert_memory", text, True)
+        self._settings_page.show_memory(used)
+        found = self._memory_watch.look(used)
+        if not found:
+            return
+        self._log.write(f"memory {', '.join(found)} | {used}")
+        words = {
+            "left": f"{used.left / memory.GIGABYTE:.1f}", "most": f"{used.most / memory.GIGABYTE:.0f}",
+            "used": f"{used.emulator / memory.GIGABYTE:.1f}", "biggest": used.biggest,
+        }
+        # A PC that is about to run out matters more than who has it all, and that is in there as well.
+        title, text = ("alert_memory", "memory_low") if "left" in found else ("alert_emulator", "memory_emulator")
+        self._call("memory", "trouble", title, self._translate(text, **words), True)
 
     def _after(self, timer: Timer) -> list[Field]:
         """What to do next, and what else runs."""
@@ -1401,8 +1548,8 @@ class MainWindow(QMainWindow):
         rich: str = "", fields: Iterable[Field] = (),
     ) -> None:
         """On this PC and on Discord, each if the player wants to hear of it there. ``rich`` is the
-        text for Discord, if it is another."""
-        if alert in self._settings_page.alerts:
+        text for Discord, if it is another. The alert "memory" has a switch of its own."""
+        if alert == "memory" or alert in self._settings_page.alerts:
             self._alerts.show(self._translate(title), text, trouble)
         if event in self._settings_page.discord:
             self._alerts.send(notes.note(title, self._translate, rich or notes.plain(text), fields))
@@ -1432,6 +1579,7 @@ class MainWindow(QMainWindow):
         ):
             page.retranslate()
         self._name_trouble()
+        self._show_update_bar()
         self._connect_button.setText(translate("connect_address"))
         for made, icon, tip in (
             (self._look_button, "sun" if look.dark else "moon", "look_switch"),
@@ -1722,6 +1870,7 @@ class MainWindow(QMainWindow):
             # For a worker that goes on: the equip helper, or a scan.
             self._live.missions, self._live.plan = self._missions.isChecked(), self._dailies_page.plan
             self._live.wishes, self._live.parts = self._wishes(), self._dailies_page.parts
+            self._live.watch_every = self._settings_page.watch_every
         if isinstance(self._worker, IdleWorker):
             self._worker.stop()
         else:
@@ -1761,6 +1910,7 @@ class MainWindow(QMainWindow):
         self._live = Live(
             self._missions.isChecked(), self._wishes(), self._dailies_page.plan, self._dailies_page.parts,
             bonuses(levels).get("SkillDamage", 0.0) if any((levels := self._tech_page.levels).values()) else None,
+            self._settings_page.watch_every,
         )
         return self._live
 
@@ -2152,6 +2302,7 @@ class MainWindow(QMainWindow):
         self._gear_page.show_collection(owned, wanted)
         self._units_page.show_collection(owned, wanted)
         self._presets_page.set_rolls(owned.rolls)
+        self._show_forge_costs()
         self._name_swaps()
         pets, mount = owned.active_pets, owned.active_mount
         self._advice_page.set_items({slot: card.name for slot, card in owned.items.items()})
@@ -2166,6 +2317,12 @@ class MainWindow(QMainWindow):
                 stats=self._build_page.build,
             )
         )
+
+    @Slot()
+    def _show_forge_costs(self) -> None:
+        levels, holding = self._tech_page.levels, self._progress.holdings.get("forge")
+        known = any(any(tree.values()) for tree in levels.values())
+        self._forge_page.set_bonuses(bonuses(levels) if known else None, holding.ascension if holding else 0)
 
     @Slot()
     def stop_bot(self) -> None:
@@ -2599,6 +2756,11 @@ class MainWindow(QMainWindow):
         self._progress.lock_roll = self._units_page.minimum_roll
         self._progress.lock_every = self._units_page.every
         self._progress.alerts = self._settings_page.alerts
+        self._progress.watch_every = self._settings_page.watch_every
+        self._progress.memory_left = self._settings_page.memory_left
+        self._progress.memory_used = self._settings_page.memory_used
+        self._progress.memory_alerts = self._settings_page.memory_alerts
+        self._progress.find_updates = self._settings_page.find_updates
         self._progress.timers = self._timers_page.timers
         self._progress.discord, self._progress.chores = self._settings_page.discord, self._timers_page.chores
         self._progress.dailies = self._dailies_page.plan
@@ -2650,6 +2812,8 @@ class MainWindow(QMainWindow):
         if not self._progress.tally.since:
             self._progress.tally.since = self._session.since
         self._settings_page.load(self._progress.theme, self._progress.alerts, self._progress.webhook, self._progress.discord)
+        self._settings_page.load_choices(self._progress, self._updater.key)
+        self._on_memory_limits()
         self._ascension_page.load(self._progress.holdings)
         self._show_paces()
         self._history_page.show_history(self._progress.history)
@@ -2714,6 +2878,8 @@ class MainWindow(QMainWindow):
         self._closing = True
         self._idle_timer.stop()
         self._reminder_timer.stop()
+        self._update_timer.stop()
+        self._updater.cancel()
         self._alerts.close()
         self._store_profile()
         if self._worker is not None:
@@ -2786,6 +2952,7 @@ def run() -> int:
     window.show()
     if _watch.last:
         window.tell_of_crash(_watch.last)
+    window.begin_updates(sys.argv[1:])
     code = application.exec()
     _watch.close()
     return code

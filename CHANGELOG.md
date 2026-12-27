@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2 (27 December 2026)
+
+- **Updates from inside the app.** It looks for a new version when it opens and every 6 hours. *Update now* downloads it, checks it, puts it in place and opens it again. Your settings and reports stay, and if anything can't be replaced, the old version comes back. It doesn't break off forging or a scan: then it waits for you to press *Restart now*. While the repository is private it needs a GitHub key, which you enter once in Settings.
+- **Screenshots while waiting for missions:** every 5 seconds, as in 1.1, or every second.
+- **Choose when to be warned about memory:** when the PC has less left than you say (15% as before), when the emulator uses more GB than you say, both or neither. Settings shows what both are now.
+- **More on the Forge odds page:** the odds at the next level beside yours, the level each age starts to drop at, how an upgrade is paid and what skipping its wait costs in gems, everything it takes to reach a level you pick, and a table of all 50 levels. Prices and times have the discounts of your tech tree taken off, once the app knows it.
+
 ## 1.1 (27 December 2026)
 
 - **Easier on the emulator's memory.** BlueStacks keeps about a quarter of a megabyte for good for each screenshot that is taken of it. While the app only waits, for a mission to appear or to end or for a list to lock, it now takes one about every 5 seconds instead of about every second. What it does in the game itself is as quick as before; a new mission may be noticed a few seconds later.

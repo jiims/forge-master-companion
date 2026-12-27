@@ -35,8 +35,18 @@ GEAR_VIEWS = ("perfection", "build")
 REWARD_EVERY = 120
 REWARD_SOONEST, REWARD_LATEST = 5, 99 * 60 + 59
 """Minutes from one offline reward to the next."""
+WATCH_EVERY = (5, 1)
+"""Seconds between two pictures while the app only waits. The first is easier on the emulator."""
+MEMORY_LEFT, MEMORY_LEFT_RANGE = 15, (5, 50)
+"""In percent."""
+MEMORY_USED, MEMORY_USED_RANGE = 10, (2, 128)
+"""By the emulator, in GB."""
 EVERYTHING = ("reward", "eggs", "research", "forge", "dungeons", "challenges")
 """The parts of "Do everything", in the order they run."""
+
+
+def _within(value: Any, limits: tuple[int, int]) -> int:
+    return max(limits[0], min(limits[1], int(value)))
 
 
 def no_levels() -> dict[str, dict[int, int]]:
@@ -90,6 +100,13 @@ class Progress:
     filtered_ages: frozenset[int] | None = None
     """What the Auto Forge window of the game was told not to keep, when it was last read."""
 
+    watch_every: int = WATCH_EVERY[0]
+    memory_left: int = MEMORY_LEFT
+    memory_used: int = MEMORY_USED
+    memory_alerts: frozenset[str] = frozenset({"left"})
+    """Which of the two limits to warn of: "left" and "emulator"."""
+    find_updates: bool = True
+
     def to_dict(self) -> dict[str, Any]:
         return {
             **self.collection.to_dict(),
@@ -127,6 +144,11 @@ class Progress:
             "units_view": self.units_view,
             "filtered_ages": None if self.filtered_ages is None else sorted(self.filtered_ages),
             "earnings": self.earnings,
+            "watch_every": self.watch_every,
+            "memory_left": self.memory_left,
+            "memory_used": self.memory_used,
+            "memory_alerts": sorted(self.memory_alerts),
+            "find_updates": self.find_updates,
             "advice": None if self.advice is None else self.advice.to_dict(),
         }
 
@@ -179,6 +201,14 @@ class Progress:
             raw["gear_view"] if raw.get("gear_view") in GEAR_VIEWS else GEAR_VIEWS[0],
             raw["units_view"] if raw.get("units_view") in GEAR_VIEWS else GEAR_VIEWS[1],
             None if raw.get("filtered_ages") is None else frozenset(int(age) for age in raw["filtered_ages"]),
+            raw["watch_every"] if raw.get("watch_every") in WATCH_EVERY else WATCH_EVERY[0],
+            _within(raw.get("memory_left", MEMORY_LEFT), MEMORY_LEFT_RANGE),
+            _within(raw.get("memory_used", MEMORY_USED), MEMORY_USED_RANGE),
+            # In version 1.1 it went with the alert about trouble.
+            frozenset(
+                raw.get("memory_alerts", ("left",) if "trouble" in raw.get("alerts", ALERTS) else ())
+            ) & {"left", "emulator"},
+            bool(raw.get("find_updates", True)),
         )
 
     def save(self, path: Path) -> None:

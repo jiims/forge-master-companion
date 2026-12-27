@@ -14,6 +14,7 @@ from forge_master.bot.chores import Errands
 from forge_master.bot.missions import MissionKeeper
 from forge_master.bot.runner import BotRunner, BotSettings
 from forge_master.device.tools import DeviceError
+from forge_master.ui import app
 from forge_master.vision.ocr import OcrEngine
 from forge_master.vision.rally import Rallies, RallyReader
 from forge_master.vision.screen import Observation, ScreenState
@@ -236,6 +237,22 @@ def test_few_pictures_are_taken_while_there_is_nothing_to_do(monkeypatch, kind, 
     monkeypatch.setattr(watcher, "_stop", stop)
     watcher.watch()
     assert len(taken) == pictures
+
+
+def test_the_player_may_choose_to_look_every_second(window, monkeypatch) -> None:
+    taken, waited = [], []
+    window._settings_page._paces[1].click()
+    assert window._go_live().watch_every == 1
+    window._settings_page._paces[5].click()
+    assert window._live.watch_every == 5  # a worker that runs hears of it
+    window._settings_page._paces[1].click()
+    phone = SimpleNamespace(screenshot=lambda: taken.append(1))
+    errands = Errands(phone, lambda event: None, live=window._live)
+    monkeypatch.setattr(errands, "_stop", SimpleNamespace(is_set=lambda: sum(waited) >= 60, wait=waited.append))
+    errands.watch()
+    assert len(taken) == 60
+    window._store_profile()
+    assert app.Progress.load(app.PROGRESS_PATH).watch_every == 1
 
 
 def test_few_pictures_are_taken_while_a_mission_runs(monkeypatch) -> None:

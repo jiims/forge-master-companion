@@ -131,8 +131,9 @@ class Scanner:
         emit: Callable[[BotEvent | Scanned], None],
         keep: Callable[[Card], bool] = lambda card: False,
         meanwhile: Callable[[np.ndarray], object] = lambda frame: None,
+        no_list_pause: Callable[[], float] = lambda: NO_LIST_PAUSE,
     ) -> None:
-        self._phone = phone
+        self._phone, self._no_list_pause = phone, no_list_pause
         self._eye = eye
         self._emit = emit
         self._keep = keep
@@ -421,7 +422,7 @@ class Scanner:
         if sight.card is None and sight.grid is None and self._meanwhile(frame):
             return done, previous
         if sight.grid is None or not sight.tiles or _same_list(sight, done):
-            self._pause(NO_LIST_PAUSE)
+            self._pause(self._no_list_pause())
             return done, None
         if not _same_list(sight, previous):
             previous = sight  # new ones may still be dropping in

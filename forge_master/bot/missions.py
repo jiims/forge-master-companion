@@ -22,8 +22,8 @@ from forge_master.vision.rally import Rallies, Rally
 # Missions close after a minute, so everything before Join is as short as the game allows.
 LOOK_PAUSE = 0.3
 # BlueStacks keeps about a quarter of a megabyte for good for each picture that is taken of it, which
-# adds up to gigabytes over a night. So while there is only waiting to do, there are few of them.
-WAIT_PAUSE = 5.0
+# adds up to gigabytes over a night. So while there is only waiting to do, there are few of them,
+# unless the player would rather see a mission at once.
 WATCH_PAUSE = 5.0
 # Right after something was done, more of it may follow.
 BUSY_PAUSE = 1.0
@@ -87,15 +87,17 @@ class MissionKeeper:
         has_item: Callable[[np.ndarray], bool],
         emit: Callable[[BotEvent], None],
         reconnect: Callable[[np.ndarray], bool] = lambda frame: False,
+        pause: Callable[[], float] = lambda: WATCH_PAUSE,
     ) -> None:
         """`is_main` also says yes when something of the forge lies over the main screen, and
         `has_item` when that is a forged item waiting to be sold or equipped. `reconnect` brings
-        the game back when its connection is lost, and says whether it had to."""
+        the game back when its connection is lost, and says whether it had to. `pause` is how long
+        to go without a picture while there is only waiting to do."""
         self._phone = phone
         self._eye = eye
         self._is_main = is_main
         self._has_item = has_item
-        self._reconnect = reconnect
+        self._reconnect, self._pause = reconnect, pause
         self._item_said, self._item_since = False, None
         self._emit = emit
         self._stop = threading.Event()
@@ -117,7 +119,7 @@ class MissionKeeper:
                 if not connected:
                     connected = True
                     self._say("mission_watching")
-                self._stop.wait(BUSY_PAUSE if self.look(frame) else WATCH_PAUSE)
+                self._stop.wait(BUSY_PAUSE if self.look(frame) else self._pause())
             except DeviceError as error:
                 if connected:
                     self._say("mission_no_phone", EventLevel.WARNING, error=str(error))
@@ -321,7 +323,7 @@ class MissionKeeper:
                     waiting_said = True
                     self._say("mission_waiting")
                 busy_at = now
-                frame = self._again(WAIT_PAUSE)
+                frame = self._again(self._pause())
                 continue
             inside = False
             if now - busy_at < QUIET:
@@ -335,7 +337,7 @@ class MissionKeeper:
                 if not stuck_said:
                     stuck_said = True
                     self._say("mission_cannot_leave", EventLevel.WARNING)
-                frame = self._again(WAIT_PAUSE)
+                frame = self._again(self._pause())
                 continue
             busy_at, leaving = now, True
             frame = self._tap(seen.close)

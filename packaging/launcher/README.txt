@@ -11,7 +11,8 @@ Your settings and scans are saved in your Windows user folder (AppData\Local), s
 finds them by itself, wherever you extract it. The Settings page has a button that opens the
 folder. The first start of this version also looks for settings next to the app, and in other
 versions of it nearby, and copies the newest. Diagnostics are saved in this folder.
-To update, close the app and extract the new zip. If Windows says adb.exe
+The app updates itself, see Updates on the Settings page. To do it by hand, close the app and
+extract the new zip. If Windows says adb.exe
 is in use, end "adb.exe" in Task Manager and try again.
 
 Licences of the included software are in the licenses folder.
