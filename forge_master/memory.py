@@ -23,6 +23,9 @@ WINDOWS_ERRORS = frozenset({8, 14, 1455})
 WORDS = ("bad allocation", "bad_alloc", "insufficient memory", "memoryerror", "0xc000012d", "failed to allocate memory")
 MOST_PROGRAMS = 5
 GIGABYTE, MEGABYTE = 1 << 30, 1 << 20
+# With less than this share of it left, memory is running low. There has to be more than the second
+# share again before that is news once more.
+LOW, PLENTY = 0.15, 0.25
 
 SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX = 0x0001, 0x0002
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
@@ -71,6 +74,10 @@ class Use:
     own: int
     programs: tuple[tuple[str, int], ...]
     """The biggest ones, the biggest first. One that runs several times counts as one."""
+
+    @property
+    def share_left(self) -> float:
+        return self.left / self.most if self.most else 1.0
 
     @property
     def biggest(self) -> str:

@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from forge_master.bot import missions as missions_module
+from forge_master.bot.chores import Errands
 from forge_master.bot.missions import MissionKeeper
 from forge_master.bot.runner import BotRunner, BotSettings
 from forge_master.device.tools import DeviceError
@@ -220,6 +221,31 @@ def test_watching_outlives_a_lost_phone(monkeypatch) -> None:
     assert [e.key for e in heard].count("mission_no_phone") == 1
     # Once it is back, the message about the lost phone makes way.
     assert [e.key for e in heard][:3] == ["mission_watching", "mission_no_phone", "mission_watching"]
+
+
+@pytest.mark.parametrize("busy, pictures", [(False, 12), (True, 60)])
+@pytest.mark.parametrize("kind", ["missions", "errands"])
+def test_few_pictures_are_taken_while_there_is_nothing_to_do(monkeypatch, kind, busy, pictures) -> None:
+    """An emulator keeps some memory for each. Something that is under way goes on quickly."""
+    taken, waited = [], []
+    phone = SimpleNamespace(screenshot=lambda: taken.append(1))
+    keeper = MissionKeeper(phone, None, None, None, lambda event: None)
+    watcher = keeper if kind == "missions" else Errands(phone, lambda event: None)
+    monkeypatch.setattr(watcher, "look", lambda frame: busy)
+    stop = SimpleNamespace(is_set=lambda: sum(waited) >= 60, wait=waited.append)
+    monkeypatch.setattr(watcher, "_stop", stop)
+    watcher.watch()
+    assert len(taken) == pictures
+
+
+def test_few_pictures_are_taken_while_a_mission_runs(monkeypatch) -> None:
+    game = Game(missions=1)
+    keeper, _ = keeper_for(monkeypatch, game, budget=400)
+    taken, take = [], game.screenshot
+    monkeypatch.setattr(game, "screenshot", lambda: taken.append(game.state) or take())
+    keeper.look(game.screenshot())
+    assert game.fought == 1
+    assert sum(state in ("joined", "fight") for state in taken) <= (RALLY + FIGHT) / 5 + 3
 
 
 def test_missions_go_before_forging() -> None:

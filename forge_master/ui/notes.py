@@ -26,9 +26,10 @@ LOOKS = {
     "alert_challenge": ("🏆", TEAL),
     "alert_stopped": ("🛑", RED),
     "alert_stuck": ("⚠️", RED),
+    "alert_memory": ("📈", ORANGE),
 }
 """By the title of the message."""
-KINDS = tuple(title for title in LOOKS if title != "alert_stuck")
+KINDS = tuple(title for title in LOOKS if title not in ("alert_stuck", "alert_memory"))
 """One message has room for ten of these cards, and the first one says hello."""
 RESULTS = {
     "dungeon_swept": "🧹", "dungeon_won": "✅", "dungeon_lost": "💀", "challenge_won": "✅", "challenge_lost": "💀",

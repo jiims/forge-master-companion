@@ -21,9 +21,12 @@ from forge_master.vision.rally import Rallies, Rally
 
 # Missions close after a minute, so everything before Join is as short as the game allows.
 LOOK_PAUSE = 0.3
-WAIT_PAUSE = 1.5
-# Each look costs the emulator more than this app. A mission is there for minutes.
-WATCH_PAUSE = 1.0
+# BlueStacks keeps about a quarter of a megabyte for good for each picture that is taken of it, which
+# adds up to gigabytes over a night. So while there is only waiting to do, there are few of them.
+WAIT_PAUSE = 5.0
+WATCH_PAUSE = 5.0
+# Right after something was done, more of it may follow.
+BUSY_PAUSE = 1.0
 DEVICE_PAUSE = 10.0
 SETTLE = 0.3
 # How long a tap may take to show. Only past this is it taken for lost.
@@ -114,8 +117,7 @@ class MissionKeeper:
                 if not connected:
                     connected = True
                     self._say("mission_watching")
-                self.look(frame)
-                self._stop.wait(WATCH_PAUSE)
+                self._stop.wait(BUSY_PAUSE if self.look(frame) else WATCH_PAUSE)
             except DeviceError as error:
                 if connected:
                     self._say("mission_no_phone", EventLevel.WARNING, error=str(error))

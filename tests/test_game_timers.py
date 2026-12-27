@@ -112,7 +112,7 @@ def test_an_equipped_item_shows_its_rolls_and_what_it_replaced(window, sent) -> 
 
 def test_every_kind_has_a_look_of_its_own() -> None:
     assert len({emoji for emoji, _ in notes.LOOKS.values()}) == len(notes.LOOKS)
-    colors = [color for title, (_, color) in notes.LOOKS.items() if title != "alert_stuck"]
+    colors = [color for title, (_, color) in notes.LOOKS.items() if title not in ("alert_stuck", "alert_memory")]
     assert len(set(colors)) == len(colors)
 
 

@@ -126,7 +126,8 @@ def test_there_is_no_leaving_without_a_reason(monkeypatch, other) -> None:
 
 
 def test_when_the_shorter_one_fills_up_it_goes_straight_back(monkeypatch) -> None:
-    game, _, _ = play(monkeypatch, Mission("long", 300), Mission("short", 90, appears=30, full_at=33.2))
+    # Between Leave and the look that follows it.
+    game, _, _ = play(monkeypatch, Mission("long", 300), Mission("short", 90, appears=30, full_at=32.2))
     assert game.pressed == [("join", "long"), ("leave", "long"), ("join", "long")] and game.won == ["long"]
 
 

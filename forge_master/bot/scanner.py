@@ -49,6 +49,8 @@ WATCH_PAUSE = 0.3
 LOCK_TIMEOUT = 3.0
 MOST_LOOKS = 4
 LIST_PAUSE = 1.0
+# Without a list to go through. Each picture costs the emulator memory that it does not give back.
+NO_LIST_PAUSE = 5.0
 DEVICE_PAUSE = 10.0
 # Two backgrounds closer than this, in any channel, are the same rarity.
 SAME_COLOR = 40
@@ -419,8 +421,9 @@ class Scanner:
         if sight.card is None and sight.grid is None and self._meanwhile(frame):
             return done, previous
         if sight.grid is None or not sight.tiles or _same_list(sight, done):
-            previous = None
-        elif not _same_list(sight, previous):
+            self._pause(NO_LIST_PAUSE)
+            return done, None
+        if not _same_list(sight, previous):
             previous = sight  # new ones may still be dropping in
         else:
             self._lock_list(sight)
