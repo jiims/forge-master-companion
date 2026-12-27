@@ -1,0 +1,78 @@
+stats:
+  - id: critical_chance
+    min: 1
+    max: 12
+    direction: higher_is_better
+    names: [Critical Chance]
+
+  - id: critical_damage
+    min: 1
+    max: 80
+    direction: higher_is_better
+    names: [Critical Damage]
+
+  - id: block_chance
+    min: 1
+    max: 5
+    direction: higher_is_better
+    names: [Block Chance]
+
+  - id: health_regen
+    min: 1
+    max: 4
+    direction: higher_is_better
+    names: [Health Regen]
+
+  - id: lifesteal
+    min: 1
+    max: 20
+    direction: higher_is_better
+    names: [Lifesteal]
+
+  - id: double_chance
+    min: 1
+    max: 20
+    direction: higher_is_better
+    names: [Double Chance]
+
+  - id: damage
+    min: 1
+    max: 15
+    direction: higher_is_better
+    names: [Damage]
+
+  - id: melee_damage
+    min: 1
+    max: 50
+    direction: higher_is_better
+    names: [Melee Damage]
+
+  - id: ranged_damage
+    min: 1
+    max: 15
+    direction: higher_is_better
+    names: [Ranged Damage]
+
+  - id: attack_speed
+    min: 1
+    max: 40
+    direction: higher_is_better
+    names: [Attack Speed]
+
+  - id: skill_damage
+    min: 1
+    max: 30
+    direction: higher_is_better
+    names: [Skill Damage]
+
+  - id: skill_cooldown
+    min: 1
+    max: 7
+    direction: lower_is_better
+    names: [Skill Cooldown]
+
+  - id: health
+    min: 1
+    max: 15
+    direction: higher_is_better
+    names: [Health]

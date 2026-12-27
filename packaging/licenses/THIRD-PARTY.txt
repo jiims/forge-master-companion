@@ -1,0 +1,23 @@
+Third-party software in this folder
+===================================
+
+Python 3.13 (python\)                PSF licence, licenses\Python-LICENSE.txt
+Python packages                      each has its licence text under
+(python\Lib\site-packages\)          <name>.dist-info\ in that folder
+Qt 6 and PySide6                     LGPL-3.0, licenses\LGPL-3.0.txt and GPL-3.0.txt.
+                                     Unmodified DLLs from the PyPI wheels, which you may replace.
+                                     Source: https://download.qt.io/ and
+                                     https://code.qt.io/cgit/pyside/pyside-setup.git/
+PaddleOCR's models PP-OCRv6 small,   Apache-2.0, licenses\Apache-2.0.txt. Copyright PaddlePaddle
+as converted by RapidOCR             authors and RapidOCR authors. Their numbers were rounded and stored
+(forge_master\vision\model_files\)   in another order; paddle.py beside it follows RapidOCR's steps.
+mini-racer, with V8 and ICU          ISC, see mini_racer-*.dist-info\licenses\. V8 (BSD-3-Clause):
+                                     https://chromium.googlesource.com/v8/v8/+/main/LICENSE
+                                     ICU: https://github.com/unicode-org/icu/blob/main/LICENSE
+adb.exe, AdbWinApi.dll,              Android Open Source Project, Apache-2.0 and others,
+AdbWinUsbApi.dll (platform-tools\)   licenses\adb-NOTICE.txt and Apache-2.0.txt
+msvcp140*.dll, vcruntime140*.dll     Microsoft Visual C++ runtime, redistributable files
+
+Parts the app does not use (Qt Quick, Designer, test suites, the OpenCV video DLL and so on)
+were left out, and the language data of ICU (icudtl.dat) was emptied. Nothing else that is included
+was modified, apart from the models above and precompiled .pyc files.

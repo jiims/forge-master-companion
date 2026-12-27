@@ -1,0 +1,45 @@
+Forge Master Helper
+Copyright (c) 2026 Jim (https://github.com/jiims). All rights reserved.
+
+This notice covers only the parts of this repository written for Forge Master
+Helper. No permission is given to copy, change, publish or redistribute those
+parts without asking first.
+
+Parts that come from other people stay theirs, under their own terms:
+
+- Some code comes from another project that carries no licence. NOTICE names it.
+  Nothing here gives you rights to that code.
+- The formulas, the battle engine and some of the data were ported from Forge
+  Master Calculator & Wiki by 1vcian (https://github.com/1vcian/fm), under the
+  MIT License at the end of this file.
+- The names, artwork, texts and data of Forge Master belong to their owners.
+- The text recognition models, the fonts and the software packed into the
+  Windows build have their own licences. See packaging/licenses and
+  forge_master/ui/fonts.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. YOU USE IT AT
+YOUR OWN RISK.
+
+--------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 1vcian
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

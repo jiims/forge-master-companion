@@ -1,0 +1,36 @@
+name: Bug report
+description: The app stopped, misread something or did the wrong thing
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The app saves bug reports as zips in the `bug reports` folder next to it. **They contain screenshots of your game**, with your player name and maybe other players' names. Look inside before you attach one.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What were you doing at the time?
+      placeholder: Which page of the app was open, and which button did you press?
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: It is in the title of the window.
+      placeholder: "1.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or emulator, and its screen size
+      placeholder: BlueStacks, 1080x1920
+  - type: textarea
+    id: files
+    attributes:
+      label: Bug report zip or screenshot

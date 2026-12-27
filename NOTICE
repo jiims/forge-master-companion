@@ -1,0 +1,43 @@
+Forge Master Helper
+
+Built from two community projects:
+
+1. forge-master-auto-equip by KarahanKARA
+   https://github.com/KarahanKARA/forge-master-auto-equip
+   The device, vision, loop and window code started there (commit 7678398). That repository
+   carries no licence, so ask its author before publishing this app or its source.
+
+2. Forge Master Calculator & Wiki by 1vcian
+   https://github.com/1vcian/fm
+   The formulas in forge_master/game were ported from it under the MIT licence below.
+   Its battle engine is in forge_master/game/data/engine.js, made by tools/build_engine.py.
+   The preset builds, tech tree, pet and mount data in forge_master/game/data and the three
+   screenshots tests/data/card_*.jpg come from there as well.
+   The pictures in forge_master/ui/pictures are the game's own, taken from there by
+   tools/extract_pictures.py. They belong to the makers of the game: do not publish this app
+   with them without asking.
+   Forge Master's own names and data belong to their owners and are not covered by it.
+
+--------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 1vcian
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

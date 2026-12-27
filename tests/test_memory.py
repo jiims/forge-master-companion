@@ -1,0 +1,145 @@
+"""A computer without any memory left: one report in plain words, and the app goes on by itself."""
+
+from __future__ import annotations
+
+import errno
+import subprocess
+from types import SimpleNamespace
+
+import cv2
+import numpy as np
+import pytest
+from test_bug_report import reports, unpack
+from test_loop_against_a_game import Clock
+from test_runner_mishaps import Phone, follow
+
+from forge_master import memory
+from forge_master.bot.runner import EventLevel
+from forge_master.device import adb
+from forge_master.device.adb import AdbClient, DeviceError, DeviceShortOfMemory
+from forge_master.ui import app
+from forge_master.vision.screen import Observation, ScreenState
+
+ONNX = "[ONNXRuntimeError] : 6 : RUNTIME_EXCEPTION : Exception during initialization: bad allocation"
+
+
+@pytest.mark.parametrize(
+    ("error", "short"),
+    [
+        (MemoryError(), True), (RuntimeError(ONNX), True), (OSError(errno.ENOMEM, "x"), True),
+        (cv2.error("OpenCV(5.1.0) alloc.cpp:73: error: (-4:Insufficient memory) Failed to allocate 2672880 bytes"), True),
+        (DeviceShortOfMemory("x"), True), (DeviceError("device not found"), False),
+        (cv2.error("(-215:Assertion failed) !_src.empty()"), False), (OSError(errno.ENOSPC, "disk full"), False),
+        (ZeroDivisionError(), False),
+    ],
+)
+def test_what_counts(error, short) -> None:
+    assert memory.is_short(error) is short
+
+
+@pytest.mark.parametrize("code", [0xC000012D, 0xC000012D - (1 << 32)])
+def test_an_adb_that_windows_cannot_start(monkeypatch, tmp_path, code) -> None:
+    monkeypatch.setattr(subprocess, "run", lambda *_, **__: SimpleNamespace(returncode=code, stdout=b"", stderr=b""))
+    with pytest.raises(DeviceShortOfMemory, match="no memory left"):
+        AdbClient(tmp_path).list_devices()
+
+
+def test_a_program_that_cannot_be_made_is_an_error_of_the_phone(monkeypatch, tmp_path) -> None:
+    def run(*_, **__):
+        raise OSError(errno.ENOMEM, "The paging file is too small")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    with pytest.raises(DeviceShortOfMemory):
+        AdbClient(tmp_path).list_devices()
+
+
+@pytest.mark.parametrize("serial, asked", [("127.0.0.1:5555", True), ("emulator-5554", False)])
+def test_an_emulator_that_was_started_anew_is_found_again(monkeypatch, tmp_path, serial, asked) -> None:
+    client, calls = AdbClient(tmp_path, serial), []
+    picture, found = np.zeros((4, 3, 3), np.uint8), []
+
+    def look(prelude):
+        calls.append(prelude)
+        if not found:
+            raise DeviceError(f"device '{serial}' not found")
+        return picture
+
+    def run(arguments, **_):
+        calls.append(arguments[0])
+        found.append(True)
+        return b""
+
+    monkeypatch.setattr(client, "_capture_once", look)
+    monkeypatch.setattr(client, "_run", run)
+    if asked:
+        assert client.tap_and_capture(1, 2) is picture
+        assert calls == ["input tap 1 2; ", "disconnect", "connect", ""]  # the tap is not repeated
+    else:
+        with pytest.raises(DeviceError):
+            client.screenshot()
+        assert len(calls) == 1
+
+
+def test_forging_goes_on_when_there_is_memory_again(monkeypatch) -> None:
+    clock = Clock()
+    begun, seen = clock.now, []
+
+    def analyze(_):
+        if clock.now - begun < 200:
+            raise RuntimeError(ONNX)
+        seen.append(clock.now)
+        return Observation(ScreenState.UNKNOWN)
+
+    phone = Phone(clock)
+    _, keys = follow(monkeypatch, phone, analyze, seconds=400)
+    assert keys.count("out_of_memory") == 1 and "unexpected_error" not in keys
+    assert seen and not phone.taps
+
+
+def test_it_is_one_report_and_one_pause(window, monkeypatch) -> None:
+    now = [5000.0]
+    monkeypatch.setattr(app, "time", SimpleNamespace(monotonic=lambda: now[0], time=app.time.time))
+    monkeypatch.setattr(memory, "use", lambda: memory.Use(2 << 30, 16 << 30, 300 << 20, (("HD-Player.exe", 9 << 30),)))
+    for error in (MemoryError(), RuntimeError(ONNX), RuntimeError(f"{ONNX} elsewhere")):
+        try:
+            raise error
+        except Exception as caught:  # noqa: BLE001
+            event = app._failure(caught)
+        assert (event.key, event.level) == ("out_of_memory", EventLevel.ERROR)
+        window._note(event)
+        now[0] += app.REPORT_PAUSE + 1
+    (path,) = reports(window)
+    summary = unpack(path)["report.txt"].decode()
+    assert "2.0 of 16.0 GB left, this app 300 MB, biggest: HD-Player.exe 9.0 GB" in summary
+    assert "HD-Player.exe 9.0 GB" in window._trouble_text.text()
+
+    started = []
+    monkeypatch.setattr(window, "_run", lambda worker, on_event: started.append(worker))
+    monkeypatch.setattr(window._client, "bind", lambda serial: None, raising=False)
+    monkeypatch.setattr(window, "_selected_serial", lambda: "x")
+    window._missions.setChecked(True)
+    window._note(event)
+    started.clear()
+    window._check_idle()
+    assert not started
+    now[0] += app.MEMORY_PAUSE
+    window._check_idle()
+    assert len(started) == 1
+
+
+def test_a_worker_without_memory_says_so_once_in_a_while(window, monkeypatch) -> None:
+    now = [5000.0]
+    monkeypatch.setattr(app, "time", SimpleNamespace(monotonic=lambda: now[0], time=app.time.time))
+    monkeypatch.setattr(window, "_worker", app.IdleWorker(None, None, None))
+    event = app.BotEvent(EventLevel.ERROR, "out_of_memory", {"error": "", "biggest": "?"})
+    before = len(window._events)
+    for _ in range(5):
+        window._on_idle_event(event)
+        now[0] += 60
+    assert len(window._events) == before + 1
+    monkeypatch.setattr(window, "_worker", None)
+
+
+def test_nothing_is_asked_of_other_systems() -> None:
+    memory.spare_the_player_error_boxes()
+    assert memory.use() is None

@@ -1,0 +1,8 @@
+PySide6>=6.8.1
+opencv-python-headless>=4.10
+numpy>=1.26
+pyclipper>=1.3
+onnxruntime>=1.19
+PyYAML>=6.0
+mini-racer>=0.14
+requests>=2.31
