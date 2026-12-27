@@ -17,7 +17,7 @@ from typing import Callable, Protocol, Sequence
 import cv2
 import numpy as np
 
-from forge_master.bot.missions import DEVICE_PAUSE, WATCH_PAUSE, MissionKeeper
+from forge_master.bot.missions import BUSY_PAUSE, DEVICE_PAUSE, WATCH_PAUSE, MissionKeeper
 from forge_master.bot.runner import BotEvent, EventLevel
 from forge_master.bot.scanner import CANVAS, OPEN_TIMEOUT, PICTURES_LATE, SWIPE_SETTLE, _Frozen, _StillOpen, _Stopped
 from forge_master.bot.tech_scanner import (
@@ -922,8 +922,7 @@ class Errands:
                 if not connected:
                     connected = True
                     self._emit(BotEvent(EventLevel.INFO, greeting, {}))
-                self.look(frame)
-                self._stop.wait(WATCH_PAUSE)
+                self._stop.wait(BUSY_PAUSE if self.look(frame) else WATCH_PAUSE)
             except DeviceError as error:
                 if connected:
                     self._emit(BotEvent(EventLevel.WARNING, "mission_no_phone", {"error": str(error)}))

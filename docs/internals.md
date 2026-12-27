@@ -104,6 +104,14 @@ weaker the account could get and still win. That takes about 40 seconds on two c
 - **Discord** (`discord.py`): paste a channel's webhook URL in Settings, and pick what goes there: stopped or stuck, item equipped, item to review, egg ready, research done, forge upgraded. It goes there
   too. The URL is kept in `progress.json` in the settings folder. Whoever has it can post in the channel.
 
+## Memory of the emulator
+
+Measured on BlueStacks 5.22 (27 December 2026): each `screencap` leaves about 0.25 to 0.4 MB behind in `HD-Player.exe`,
+raw or PNG, and nothing but a restart of BlueStacks frees it. Without this app it stayed flat. So whatever only waits takes a
+picture every 5 seconds (`WATCH_PAUSE` and `WAIT_PAUSE` in `bot/missions.py`, `NO_LIST_PAUSE` in `bot/scanner.py`).
+`_check_memory` in `ui/app.py` warns when less than 15% of what Windows can give is left (`memory.py`), and writes
+the biggest programs to the log every 10 minutes. One case is not explained: 42.6 GB after a night, several times what was measured.
+
 ## Bug reports
 
 `bug_report.py`. When something in `BUG_KEYS` (`ui/app.py`) comes up, or an error that nobody caught, the app writes a

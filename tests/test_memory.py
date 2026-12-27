@@ -17,7 +17,7 @@ from forge_master import memory
 from forge_master.bot.runner import EventLevel
 from forge_master.device import adb
 from forge_master.device.adb import AdbClient, DeviceError, DeviceShortOfMemory
-from forge_master.ui import app
+from forge_master.ui import app, notes
 from forge_master.vision.screen import Observation, ScreenState
 
 ONNX = "[ONNXRuntimeError] : 6 : RUNTIME_EXCEPTION : Exception during initialization: bad allocation"
@@ -138,6 +138,34 @@ def test_a_worker_without_memory_says_so_once_in_a_while(window, monkeypatch) ->
         now[0] += 60
     assert len(window._events) == before + 1
     monkeypatch.setattr(window, "_worker", None)
+
+
+def test_the_player_is_warned_before_memory_runs_out(window, monkeypatch) -> None:
+    now, left, told = [5000.0], [40], []
+    monkeypatch.setattr(app, "time", SimpleNamespace(monotonic=lambda: now[0], time=app.time.time))
+    monkeypatch.setattr(memory, "use", lambda: memory.Use(left[0] << 30, 80 << 30, 0, (("HD-Player.exe", 33 << 30),)))
+    monkeypatch.setattr(window, "_call", lambda *given, **_: told.append(given))
+    for gigabytes, calls in ((40, 0), (13, 0), (11, 1), (5, 1), (13, 1), (11, 1), (40, 1), (11, 2)):
+        left[0] = gigabytes
+        window._check_memory()
+        assert len(told) == calls, gigabytes
+    alert, event, title, text, trouble = told[0]
+    assert (alert, event, title, trouble) == ("trouble", "trouble", "alert_memory", True)
+    assert "11.0 of 80 GB" in text and "HD-Player.exe 33.0 GB" in text
+    assert notes.note(title, window._translate, text).title.endswith("low on memory")
+
+
+def test_the_log_tells_when_a_program_began_to_grow(window, monkeypatch) -> None:
+    now = [5000.0]
+    monkeypatch.setattr(app, "time", SimpleNamespace(monotonic=lambda: now[0], time=app.time.time))
+    monkeypatch.setattr(memory, "use", lambda: memory.Use(40 << 30, 80 << 30, 0, (("HD-Player.exe", 6 << 30),)))
+    for _ in range(81):  # twenty minutes
+        window._check_memory()
+        now[0] += app.TIMER_CHECK_MS / 1000
+    lines = [line for line in window._log.path.read_text().splitlines() if "memory | " in line]
+    assert len(lines) == 3 and "HD-Player.exe 6.0 GB" in lines[0]
+    monkeypatch.setattr(memory, "use", lambda: None)
+    window._check_memory()
 
 
 def test_nothing_is_asked_of_other_systems() -> None:

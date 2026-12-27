@@ -144,6 +144,8 @@ IDLE_CHECK_MS = 10_000
 MEMORY_PAUSE = 60.0
 # It is not said again before that.
 MEMORY_SILENCE = 1800.0
+# What the biggest programs use is written to the log this often, to see later when it began to grow.
+MEMORY_LOG_SECONDS = 600
 CLOSE_WAIT_MS = 3000
 TIMER_CHECK_MS = 15_000
 # The totals of the session report are written this often while the helper runs.
@@ -592,6 +594,8 @@ class MainWindow(QMainWindow):
         self._reported: set[str] = set()
         self._reported_at = float("-inf")
         self._memory_told_at = self._idle_not_before = float("-inf")
+        self._memory_low = False
+        self._memory_logged_at = float("-inf")
         self._writing: threading.Thread | None = None
         self._report_path: Path | None = None
         self.report_written.connect(self._on_report)
@@ -619,6 +623,7 @@ class MainWindow(QMainWindow):
         self._reminder_timer = QTimer(self)
         self._reminder_timer.setInterval(TIMER_CHECK_MS)
         self._reminder_timer.timeout.connect(self._check_timers)
+        self._reminder_timer.timeout.connect(self._check_memory)
 
         self.setMinimumSize(1160, 780)
         self.resize(1280, 880)
@@ -1357,6 +1362,27 @@ class MainWindow(QMainWindow):
                 "timers", timer.kind, f"alert_{timer.kind}_done", about,
                 rich=f"**{notes.plain(about)}**", fields=self._after(timer),
             )
+
+    @Slot()
+    def _check_memory(self) -> None:
+        """Call for the player while there still is some: an emulator can take more and more of it."""
+        used = memory.use()
+        if used is None:
+            return
+        now = time.monotonic()
+        if now - self._memory_logged_at >= MEMORY_LOG_SECONDS:
+            self._memory_logged_at = now
+            self._log.write(f"memory | {used}")
+        if used.share_left > memory.PLENTY:
+            self._memory_low = False
+        elif used.share_left < memory.LOW and not self._memory_low:
+            self._memory_low = True
+            self._log.write(f"memory low | {used}")
+            text = self._translate(
+                "memory_low", left=f"{used.left / memory.GIGABYTE:.1f}", most=f"{used.most / memory.GIGABYTE:.0f}",
+                biggest=used.biggest,
+            )
+            self._call("trouble", "trouble", "alert_memory", text, True)
 
     def _after(self, timer: Timer) -> list[Field]:
         """What to do next, and what else runs."""

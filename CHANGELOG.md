@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1 (27 December 2026)
+
+- **Easier on the emulator's memory.** BlueStacks keeps about a quarter of a megabyte for good for each screenshot that is taken of it. While the app only waits, for a mission to appear or to end or for a list to lock, it now takes one about every 5 seconds instead of about every second. What it does in the game itself is as quick as before; a new mission may be noticed a few seconds later.
+- **A warning before memory runs out**, in Windows and on Discord, with the programs that use the most. It comes with less than 15% left, and goes with the existing setting for when the helper stops or gets stuck.
+- The log notes every 10 minutes what the biggest programs use.
+
 ## 1.0 (27 December 2026)
 
 First numbered release. It is the build that was called version 29 while the app was being made.
