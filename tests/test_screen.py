@@ -233,7 +233,7 @@ def test_substat_lines_with_values_do_not_look_like_the_filter_list() -> None:
 
 
 def test_unknown_screen_reports_no_targets() -> None:
-    observation = reader([line("Daino shared a battle!", 900)]).analyze(FRAME)
+    observation = reader([line("Someone shared a battle!", 900)]).analyze(FRAME)
     assert observation.state is ScreenState.UNKNOWN
     assert not observation.targets
 
