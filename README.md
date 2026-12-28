@@ -47,7 +47,7 @@ You need 64-bit Windows 10 (1809 or later) or Windows 11.
 2. Install Forge Master in the emulator from the Play Store, sign in and set the game to English. Scanning only recognises English names.
 3. Turn on adb, which lets the helper see the screen and tap. In BlueStacks it is called [Android Debug Bridge](https://support.bluestacks.com/hc/en-us/articles/23925869130381-How-to-enable-Android-Debug-Bridge-on-BlueStacks-5) and is under *Settings > Advanced*. On a phone, turn on *Settings > Developer options > USB debugging* and accept the prompt.
 4. Download the zip from the [latest release](../../releases/latest) and extract it to a normal folder such as Documents.
-5. Open `ForgeMaster.bat` and press the round arrow at the top. If your emulator doesn't show up, choose *Connect by address* in the menu beside it. The address is usually `127.0.0.1:5555`.
+5. Open `ForgeMaster.exe` (or `ForgeMaster.bat`, which does the same) and press the round arrow at the top. If your emulator doesn't show up, choose *Connect by address* in the menu beside it. The address is usually `127.0.0.1:5555`.
 6. In the game's Auto Forge window, tick *Continue forging when target equipment is found*.
 7. Start with **Only advise**. Open a few items yourself and check that the app reads them correctly.
 8. Go to the game's main screen and press **Start**.

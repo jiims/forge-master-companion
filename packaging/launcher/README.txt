@@ -1,7 +1,8 @@
 ForgeMaster for Windows 10 (version 1809 or later) and Windows 11, 64-bit
 
 1. Extract the whole zip to a folder you can write to, such as Documents or the Desktop.
-2. Double-click ForgeMaster.bat. Nothing needs to be installed.
+2. Double-click ForgeMaster.exe. Nothing needs to be installed. ForgeMaster.bat does the same, for
+   when an antivirus program does not like the .exe. Keep both in this folder.
 3. If Windows shows a security warning, it is because the files came from the internet:
    choose "More info", then "Run anyway".
 

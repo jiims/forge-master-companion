@@ -43,6 +43,8 @@ jobs:
           VERSION: ${{ steps.version.outputs.number }}
           FORGE_CACHE: ${{ runner.temp }}/cache
         run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends gcc-mingw-w64-x86-64-win32
           grep -qF "For version $VERSION." packaging/release-notes.md || { echo "packaging/release-notes.md is not about $VERSION"; exit 1; }
           packaging/build_portable.sh "$RUNNER_TEMP/build"
           zip="$RUNNER_TEMP/ForgeMasterHelper-v$VERSION-windows.zip"

@@ -15,6 +15,10 @@ class News:
 
 
 NEWS = (
+    News("1.6", "28 December 2026", (
+        ("ForgeMaster.exe", "opens the app with its own icon. ForgeMaster.bat is still there and does the same."),
+        ("Taskbar", "right-click the app there to pin it, and the pin opens it again."),
+    )),
     News("1.5", "28 December 2026", (
         ("Update log", "this list. After an update, What's new at the top of the window brings you here."),
         ("Light and dark", "both now have the same font and layout, so nothing jumps when you switch."),

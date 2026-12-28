@@ -5,7 +5,8 @@
 #
 # Writes <output-dir>/ForgeMaster/ and <output-dir>/ForgeMaster-windows-x64.zip.
 # The runtime (Python, wheels, adb) is built once and cached; the app and launchers are copied
-# from the working tree on every run. Needs python3 with pip, curl and network on the first run.
+# from the working tree on every run. Needs python3 with pip, curl and network on the first run, and
+# gcc-mingw-w64-x86-64-win32 for ForgeMaster.exe.
 set -euo pipefail
 
 PYTHON_VERSION=3.13.17
@@ -58,5 +59,8 @@ if [ ! -f "$runtime/runtime.zip" ]; then
     mv "$runtime.part" "$runtime"
 fi
 
+starter="$(mktemp -d)"
+trap 'rm -rf "$starter"' EXIT
+"$here/starter/build.sh" "$starter/ForgeMaster.exe"
 python3 "$here/bundle.py" app --runtime "$runtime" --repo "$repo" \
-    --launcher "$here/launcher" --out "$out"
+    --launcher "$here/launcher" --starter "$starter/ForgeMaster.exe" --out "$out"

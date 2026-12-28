@@ -301,17 +301,22 @@ def icon(name: str, color: str, size: int = 20) -> QIcon:
 
 
 def app_icon() -> QIcon:
+    return QIcon(app_picture(128))
+
+
+def app_picture(size: int) -> QPixmap:
     """The shield of the first page, on its colour."""
-    made = QPixmap(128, 128)
+    made = QPixmap(size, size)
     made.fill(Qt.GlobalColor.transparent)
     painter = QPainter(made)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+    painter.scale(size / 128, size / 128)
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor(LIGHT.accents["equip"][0]))
     painter.drawRoundedRect(0, 0, 128, 128, 32, 32)
     painter.drawPixmap(20, 20, 88, 88, pixmap("equip", "#ffffff", 44, 2.2))
     painter.end()
-    return QIcon(made)
+    return made
 
 
 BASE = """

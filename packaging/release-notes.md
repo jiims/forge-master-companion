@@ -1,13 +1,14 @@
-<!-- For version 1.5. The text of the release on GitHub: rewrite it for every version. -->
-The app now shows what's new in each version, and nothing jumps when you switch between light and dark.
+<!-- For version 1.6. The text of the release on GitHub: rewrite it for every version. -->
+There is now a `ForgeMaster.exe` to open the app with, next to the `ForgeMaster.bat` you know.
 
 ## What's new
-- **Update log:** see what changed in every version under **Settings > What's new**.
-- **Light and dark:** both use the same font and layout, so the page stays put when you switch.
-- **Dismiss button:** now light red.
+- **ForgeMaster.exe:** has the app's own icon. It does the same as `ForgeMaster.bat`, so use whichever you like, and keep both in their folder.
+- **Pin to taskbar:** right-click the open app in the taskbar and pin it. The pin then opens it again.
+
+Windows or your antivirus may warn about the `.exe`, because it isn't signed. `ForgeMaster.bat` works without it.
 
 ## How to update
-- **From v1.2 or later:** go to **Settings > Updates**, press **Look now**, then **Update now**.
-- **From v1.0 or v1.1:** download `ForgeMasterHelper-v1.5-windows.zip` below, close the old helper, extract the zip to a new folder and open `ForgeMaster.bat`. Your settings and scans carry over.
+- **From v1.2 or later:** go to **Settings > Updates**, press **Look now**, then **Update now**. The `.exe` is then in the same folder as before.
+- **From v1.0 or v1.1:** download `ForgeMasterHelper-v1.6-windows.zip` below, close the old helper, extract the zip to a new folder and open `ForgeMaster.exe`. Your settings and scans carry over.
 
-New here? Follow the install steps in the v1.0 release, but download the v1.5 zip.
+New here? Follow the install steps in the v1.0 release, but download the v1.6 zip.

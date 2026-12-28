@@ -20,7 +20,7 @@ would; it does not touch the game's files, memory or network traffic.
 
 1. On a phone: **Settings > Developer options > USB debugging**, plug it in, accept the prompt.
    On an emulator: switch on adb in its settings.
-2. Open `ForgeMaster.bat` and press the round arrow at the top. If an emulator does not show up, use **Connect by
+2. Open `ForgeMaster.exe` or `ForgeMaster.bat` and press the round arrow at the top. If an emulator does not show up, use **Connect by
    address** in the menu next to it with the address from its settings, usually `127.0.0.1:5555`.
 3. In the game's Auto Forge dialog, set the filter you want and tick **Continue forging when
    target equipment is found**.
@@ -140,6 +140,9 @@ text of `packaging/release-notes.md`, which has to be about that version.
    `update/old` and the new ones into their place, and opens the app. If one can't be moved, all go back. What it did is in
    `update.log` in the settings folder.
 3. The new version removes `update`.
+
+`ForgeMaster.exe` is the last to be replaced and may be left out, for example when a virus scanner holds on to it. It is a few lines of
+C in `packaging/starter`, compiled in every build, and does what `ForgeMaster.bat` does. `ui/taskbar.py` makes it what the taskbar pins.
 
 A private repository needs a fine-grained token of the player's with *Contents: read*. It is kept in `update.key` in the settings
 folder, encrypted for the Windows account (DPAPI), and is not in `progress.json`, the log or bug reports. Never put a token in the
