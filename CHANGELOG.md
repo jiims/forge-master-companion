@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3 (28 December 2026)
+
+- **Report or idea**, a new button at the top of every page. Say what went wrong or what you would like, and it opens GitHub with your text filled in, ready to send. For a bug it can also make a report file to add.
+- **Switching between light and dark is quick now.** It used to go through all 14 pages at once. Now it only changes the page you are on, and the others when you open them.
+- **No GitHub key needed for updates**, since the app is public. Settings only asks for one if GitHub does.
+- KarahanKARA's forge-master-auto-equip, which this app started from, is credited in the README.
+
 ## 1.2 (27 December 2026)
 
 - **Updates from inside the app.** It looks for a new version when it opens and every 6 hours. *Update now* downloads it, checks it, puts it in place and opens it again. Your settings and reports stay, and if anything can't be replaced, the old version comes back. It doesn't break off forging or a scan: then it waits for you to press *Restart now*. While the repository is private it needs a GitHub key, which you enter once in Settings.

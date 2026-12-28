@@ -21,9 +21,9 @@ from forge_master.update import Release, UpdateError
 
 KEY = "github_pat_" + "a1B2" * 10
 FILES = {
-    "python/pythonw.exe": "python 1.3", "python/Lib/os.py": "", "python/Lib/site-packages/big.py": "big",
-    "platform-tools/adb.exe": "adb 1.3", "forge_master/__init__.py": '__version__ = "1.3"\n',
-    "forge_master/__main__.py": "", "forge_master/install.py": "", "ForgeMaster.bat": "1.3", "NEW.txt": "new",
+    "python/pythonw.exe": "python 9.3", "python/Lib/os.py": "", "python/Lib/site-packages/big.py": "big",
+    "platform-tools/adb.exe": "adb 9.3", "forge_master/__init__.py": '__version__ = "9.3"\n',
+    "forge_master/__main__.py": "", "forge_master/install.py": "", "ForgeMaster.bat": "9.3", "NEW.txt": "new",
 }
 
 
@@ -39,7 +39,7 @@ class GitHub:
     """Private, as the repository is: without the key it has never heard of it."""
 
     def __init__(self) -> None:
-        self.tag, self.data, self.status, self.digest = "v1.3", package(), 0, None
+        self.tag, self.data, self.status, self.digest = "v9.3", package(), 0, None
         self.passed_on: list[str | None] = []
         github = self
 
@@ -74,7 +74,7 @@ class GitHub:
 
     def release(self):
         digest = self.digest or f"sha256:{hashlib.sha256(self.data).hexdigest()}"
-        asset = {"name": "ForgeMasterHelper-v1.3-windows.zip", "url": f"{self.address}/asset",
+        asset = {"name": "ForgeMasterHelper-v9.3-windows.zip", "url": f"{self.address}/asset",
                  "size": len(self.data), "digest": digest}
         return {"tag_name": self.tag, "html_url": "https://github.com/page",
                 "assets": [{"name": "notes.txt", "digest": None}, asset]}
@@ -164,7 +164,7 @@ def test_what_is_let_go_of_in_time_is_waited_for(github, home, monkeypatch) -> N
     monkeypatch.setattr(install, "PAUSE", 0.01)
     monkeypatch.setattr(install, "stop_adb", stopped.append)
     install.put_in_place(home, lambda line: None)
-    assert stopped == [home / "platform-tools/adb.exe"] and content(home)["platform-tools/adb.exe"] == "adb 1.3"
+    assert stopped == [home / "platform-tools/adb.exe"] and content(home)["platform-tools/adb.exe"] == "adb 9.3"
 
 
 @pytest.mark.parametrize("change, problem", [
@@ -275,7 +275,7 @@ def test_one_press_updates_the_app(installed, home) -> None:
     assert window._update_bar.isHidden()
     window._look_for_updates()
     wait_for(window, "found")
-    assert not window._update_bar.isHidden() and "Version 1.3 is out" in window._update_text.text()
+    assert not window._update_bar.isHidden() and "Version 9.3 is out" in window._update_text.text()
     assert not handed and not (home / "update").exists(), "nothing is fetched before the player says so"
     window._update_go.click()
     wait_for(window, "ready")

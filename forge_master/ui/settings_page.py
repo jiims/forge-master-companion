@@ -18,6 +18,8 @@ from forge_master.ui.updates import Updater
 from forge_master.update import KEY_PAGE, is_key
 from forge_master.ui.widgets import Switch, button, card, chip, flow, label, row, scrolled, segment
 
+KEY_PROBLEMS = ("update_need_key", "update_bad_key")
+
 
 class SettingsPage(QWidget):
     """How the app looks, when it calls, and where it keeps things."""
@@ -267,6 +269,10 @@ class SettingsPage(QWidget):
             key = updater.problem
         self._update_state.setText(self._translate(key, percent=updater.percent, **words))
         self._update_look.setEnabled(not updater.busy)
+        # In a public repository nobody needs a key.
+        needed = bool(self._key.text()) or updater.problem in KEY_PROBLEMS and updater.state in ("failed", "checking")
+        for made in (self._key_hint, self._key, self._key_make):
+            made.setVisible(needed or made is self._key and self._key.hasFocus())
 
     @staticmethod
     def _open_folder(folder: Path) -> None:

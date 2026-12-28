@@ -151,6 +151,14 @@ def test_the_look_button_is_quick_and_keeps_the_webhook(window) -> None:
     window._switch_look()
     app_module.QApplication.processEvents()
     assert time.monotonic() - started < 0.9
+    # Only the page that shows is gone through, and the others when they are opened.
+    assert window._undressed == set(app_module.PAGES) - {"equip"}
+    assert not window.styleSheet()
+    for index, name in enumerate(app_module.PAGES):
+        window._menu.setCurrentRow(index)
+        assert name not in window._undressed
+        assert theme.look().card in window._pages.widget(index).styleSheet()
+    window._menu.setCurrentRow(0)
     window._switch_look()
     page = window._settings_page
     assert window._progress.webhook == window._alerts.webhook == address

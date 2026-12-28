@@ -35,6 +35,13 @@ from forge_master.ui import theme
 ROW_HEIGHT = 36
 
 
+class Ground(QWidget):
+    """What everything is on. It draws itself, because a style sheet of its own would go for all of that."""
+
+    def paintEvent(self, event) -> None:
+        QPainter(self).fillRect(event.rect(), QColor(theme.look().ground))
+
+
 def label(role: str = "", wrap: bool = False) -> QLabel:
     """role: one of those that theme.py styles, such as "title", "heading", "muted" or "warning"."""
     made = QLabel()

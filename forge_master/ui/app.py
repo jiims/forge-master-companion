@@ -101,6 +101,7 @@ from forge_master.ui.alerts import Alerts
 from forge_master.ui.ascension_page import AscensionPage
 from forge_master.ui.build_page import BuildPage
 from forge_master.ui.dailies_page import DailiesPage, event_words
+from forge_master.ui.feedback_dialog import FeedbackDialog
 from forge_master.ui.forge_page import ForgePage
 from forge_master.ui.history_page import HistoryPage
 from forge_master.ui.presets_page import PresetsPage
@@ -112,7 +113,7 @@ from forge_master.ui.timers_page import TimersPage
 from forge_master.ui.translations import Translator
 from forge_master.ui.updates import Updater
 from forge_master.ui.widgets import (
-    Column, NavDelegate, Switch, TileLayout, button, card, chip, clear, flow, label, row, scrolled, segment,
+    Column, Ground, NavDelegate, Switch, TileLayout, button, card, chip, clear, flow, label, row, scrolled, segment,
     wheel_needs_focus,
 )
 from forge_master.vision.card import CardReader, Stock, WornSkill
@@ -645,8 +646,8 @@ class MainWindow(QMainWindow):
         self._load_profile()
         self._load_progress()
         self._on_judge_changed()
-        theme.apply(self._progress.theme, self)
         self._retranslate()
+        self._wear_look(self._progress.theme)
         self.refresh_devices()
         self._sync_idle()
         self._idle_timer.start()
@@ -715,6 +716,8 @@ class MainWindow(QMainWindow):
         self._alerts.discord_answered.connect(self._on_discord)
 
         self._pages = QStackedWidget()
+        self._undressed: set[str] = set()
+        """The pages that do not have the current look yet. They get it when they are opened."""
         for name, page in zip(PAGES, (
             self._build_equip_page(), self._advice_page, self._ascension_page, self._build_page, self._gear_page, self._units_page,
             self._presets_page, self._tech_page, self._forge_page, self._report_page, self._history_page,
@@ -724,23 +727,30 @@ class MainWindow(QMainWindow):
             page.layout().setContentsMargins(0, 0, 0, 0)
             self._pages.addWidget(page)
 
-        central = QWidget()
-        central.setObjectName("ground")
+        central = self._ground = Ground()
         columns = QHBoxLayout(central)
         columns.setContentsMargins(0, 0, 0, 0)
         columns.setSpacing(0)
-        columns.addWidget(self._build_sidebar())
+        self._shell = self._build_sidebar(), self._build_top_bar(), self._build_trouble(), self._build_update_bar()
+        """What is there beside every page."""
+        self._ask_from = self._shell[0]
+        """The parent of dialogs. The window itself has no look to give them."""
+        self._feedback = FeedbackDialog(self._translate, self._ask_from)
+        self._feedback.file_asked.connect(self._report_by_hand)
+        sidebar, *above = self._shell
+        columns.addWidget(sidebar)
         content = QVBoxLayout()
         content.setContentsMargins(28, 22, 28, 26)
         content.setSpacing(18)
-        content.addLayout(self._build_top_bar())
-        content.addWidget(self._build_trouble())
-        content.addWidget(self._build_update_bar())
+        for made in above:
+            content.addWidget(made)
         content.addWidget(self._pages, stretch=1)
         columns.addLayout(content, stretch=1)
         self.setCentralWidget(central)
 
+        self._menu.currentRowChanged.connect(self._dress_page)  # before it shows
         self._menu.currentRowChanged.connect(self._pages.setCurrentIndex)
+        self._pages.currentChanged.connect(self._dress_page)
         self._pages.currentChanged.connect(self._menu.setCurrentRow)
         self._pages.currentChanged.connect(self._name_page)
         self._menu.setCurrentRow(0)
@@ -841,13 +851,18 @@ class MainWindow(QMainWindow):
                 found.append(translate("everything_next_targets", names=", ".join(short[:3])))
         return found
 
-    def _build_top_bar(self) -> QHBoxLayout:
+    def _build_top_bar(self) -> QWidget:
         """The name of the page, the look, and the phone, which most pages need."""
         self._page_title = label("title")
         self._look_button = QToolButton()
         self._look_button.setProperty("role", "bare")
         self._look_button.setIconSize(QSize(20, 20))
         self._look_button.clicked.connect(self._switch_look)
+        self._feedback_button = QToolButton()
+        self._feedback_button.setProperty("role", "bare")
+        self._feedback_button.setIconSize(QSize(20, 20))
+        self._feedback_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self._feedback_button.clicked.connect(lambda: self._feedback.ask())
         pill = QFrame()
         pill.setProperty("role", "pill")
         inside = QHBoxLayout(pill)
@@ -862,18 +877,22 @@ class MainWindow(QMainWindow):
         inside.addWidget(self._device_box)
         self._refresh_button = QToolButton()
         self._refresh_button.clicked.connect(self.refresh_devices)
-        menu = QMenu(self)
+        self._more_button = QToolButton()
+        menu = QMenu(self._more_button)
         self._connect_button = menu.addAction("")
         self._connect_button.triggered.connect(self.connect_address)
         self._mirror_button = menu.addAction("")
         self._mirror_button.triggered.connect(self.toggle_mirror)
-        self._more_button = QToolButton()
         self._more_button.setMenu(menu)
         self._more_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         for made in (self._refresh_button, self._more_button):
             made.setIconSize(QSize(18, 18))
             inside.addWidget(made)
-        return row(self._page_title, None, self._look_button, pill)
+        bar = QWidget()
+        line = row(self._page_title, None, self._feedback_button, self._look_button, pill)
+        line.setContentsMargins(0, 0, 0, 0)
+        bar.setLayout(line)
+        return bar
 
     def _build_trouble(self) -> QWidget:
         """Shows on every page that a report was written, until it is waved away."""
@@ -1455,9 +1474,29 @@ class MainWindow(QMainWindow):
     def _choose_look(self, name: str) -> None:
         self._progress.theme = name
         self._settings_page.show_look(name)
-        theme.apply(name, self)
-        self._retranslate()
+        self._wear_look(name)
         self._schedule_save()
+
+    def _wear_look(self, name: str) -> None:
+        theme.use(name)
+        self._undressed = set(PAGES)
+        for made in self._shell:
+            theme.dress(made, "dailies")  # of which "Do everything" has the colours
+        self._ground.update()
+        self._name_shell()
+        self._dress_page()
+
+    @Slot()
+    def _dress_page(self, index: int | None = None) -> None:
+        """Gives a page the current look. The others wait until they are opened, so that changing the look
+        takes no longer than one page does."""
+        name = PAGES[self._pages.currentIndex() if index is None else index]
+        if name not in self._undressed:
+            return
+        self._undressed.remove(name)
+        page = self._pages.widget(PAGES.index(name))
+        theme.dress(page, name)
+        self._name_page_content(name)
 
     def greet_after_update(self) -> None:
         self._append(BotEvent(EventLevel.INFO, "settings_carried"))
@@ -1562,6 +1601,21 @@ class MainWindow(QMainWindow):
 
     def _retranslate(self) -> None:
         """Every word, and with them everything that is drawn in the colours of the look."""
+        self._name_shell()
+        for name in PAGES:
+            self._name_page_content(name)
+        self._refresh_log()
+
+    def _name_page_content(self, name: str) -> None:
+        if name == "equip":
+            self._name_equip_page()
+            self._refresh_activity()
+        else:
+            self._pages.widget(PAGES.index(name)).retranslate()
+        if name == "report":
+            self._refresh_history()
+
+    def _name_shell(self) -> None:
         translate, look = self._translate, theme.look()
         self.setWindowTitle(f"{translate('window_title')} {__version__}")
         self._alerts.name(translate("window_title"))
@@ -1572,14 +1626,10 @@ class MainWindow(QMainWindow):
         self._missions.setToolTip(translate("missions_tip"))
         self._missions.setAccessibleName(translate("missions_switch"))
         self._show_mission_status()
-        for page in (
-            self._advice_page, self._ascension_page, self._history_page, self._build_page, self._forge_page, self._gear_page, self._units_page,
-            self._presets_page, self._tech_page, self._report_page, self._timers_page, self._dailies_page,
-            self._settings_page,
-        ):
-            page.retranslate()
         self._name_trouble()
         self._show_update_bar()
+        self._feedback_button.setText(f" {translate('feedback')}")
+        self._feedback_button.setIcon(theme.icon("feedback", look.text))
         self._connect_button.setText(translate("connect_address"))
         for made, icon, tip in (
             (self._look_button, "sun" if look.dark else "moon", "look_switch"),
@@ -1591,8 +1641,13 @@ class MainWindow(QMainWindow):
         self._mirror_button.setText(
             translate("hide_screen") if self._mirror.is_running else translate("show_screen")
         )
+        if self._device_box.count() == 1 and self._selected_serial() is None:
+            self._device_box.setItemText(0, translate("no_device"))
+        self._device_box.setAccessibleName(translate("device_name"))
         self._show_device()
 
+    def _name_equip_page(self) -> None:
+        translate, look = self._translate, theme.look()
         self._stats_title.setText(translate("equip_stats"))
         for judge, made in self._judges.items():
             made.setText(translate(f"judge_{judge.value}"))
@@ -1624,23 +1679,18 @@ class MainWindow(QMainWindow):
         self._start_button.setIcon(theme.icon("play", color, 18))
         stopping = self._asked_to_stop and isinstance(self._worker, BotWorker)
         self._stop_button.setText(translate("stopping_bot" if stopping else "stop_bot"))
-        if self._device_box.count() == 1 and self._selected_serial() is None:
-            self._device_box.setItemText(0, translate("no_device"))
         self._stop_button.setIcon(theme.icon("stop", color, 18))
         self._mode_box.setItemText(0, translate("mode_auto"))
         self._mode_box.setItemText(1, translate("mode_advise"))
         self._slot_warning.setText(translate("warning_all_slots"))
         self._perfection.setAccessibleName(translate("perfection"))
         self._mode_box.setAccessibleName(translate("mode_name"))
-        self._device_box.setAccessibleName(translate("device_name"))
         self._order_tabs()
         self._activity_title.setText(translate("activity"))
         self._activity_empty.setText(translate("activity_empty"))
 
         self._arrange_stats()
         self._update_requirements()
-        self._refresh_log()
-        self._refresh_history()
         self._render_statistics()
 
     def _show_device(self) -> None:
@@ -1692,7 +1742,7 @@ class MainWindow(QMainWindow):
     @Slot()
     def connect_address(self) -> None:
         address, accepted = QInputDialog.getText(
-            self,
+            self._ask_from,
             self._translate("connect_address"),
             self._translate("connect_prompt"),
             text="127.0.0.1:5555",
@@ -1702,7 +1752,7 @@ class MainWindow(QMainWindow):
         try:
             self._client.connect(address.strip())
         except DeviceError as error:
-            QMessageBox.warning(self, self._translate("connect_address"), str(error))
+            QMessageBox.warning(self._ask_from, self._translate("connect_address"), str(error))
             return
         self.refresh_devices()
 
@@ -1715,7 +1765,7 @@ class MainWindow(QMainWindow):
                 self._mirror = Mirror(self._selected_serial())
                 self._mirror.start()
         except DeviceError as error:
-            QMessageBox.warning(self, self._translate("dialog_mirror_title"), str(error))
+            QMessageBox.warning(self._ask_from, self._translate("dialog_mirror_title"), str(error))
         self._mirror_button.setText(
             self._translate("hide_screen") if self._mirror.is_running else self._translate("show_screen")
         )
@@ -1989,7 +2039,7 @@ class MainWindow(QMainWindow):
         if self._units_page.locking and not self._wanted():
             self._units_page.locking = False
             QMessageBox.warning(
-                self, self._translate("lock_switch"), self._translate("lock_tick_first")
+                self._ask_from, self._translate("lock_switch"), self._translate("lock_tick_first")
             )
             return
         if self._units_page.locking and self._selected_serial() is None:
@@ -2576,10 +2626,13 @@ class MainWindow(QMainWindow):
 
     def _refresh_log(self) -> None:
         self._report_page.log.clear()
+        for event in self._events:
+            self._report_page.log.appendPlainText(self._format_event(event))
+
+    def _refresh_activity(self) -> None:
         self._activity.clear()
         self._activity_empty.setVisible(True)
         for event in self._events:
-            self._report_page.log.appendPlainText(self._format_event(event))
             self._show_activity(event)
 
     def _show_activity(self, event: BotEvent) -> None:
