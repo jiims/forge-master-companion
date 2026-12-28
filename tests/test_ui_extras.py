@@ -193,6 +193,8 @@ def test_the_update_log_starts_with_this_version_and_opens_the_older_ones(window
     assert NEWS[0].version == __version__
     changelog = (Path(__file__).parents[1] / "CHANGELOG.md").read_text("utf-8")
     assert re.findall(r"^## (.+)$", changelog, re.M) == [f"{news.version} ({news.date})" for news in NEWS]
+    notes = Path(__file__).parents[1] / "packaging" / "release-notes.md"
+    assert f"For version {__version__}." in notes.read_text("utf-8")
     assert page._older.isHidden() and page._older_switch.text() == "Show older versions"
     page._older_switch.click()
     assert not page._older.isHidden() and page._older_switch.text() == "Hide older versions"

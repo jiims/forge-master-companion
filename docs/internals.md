@@ -131,6 +131,9 @@ goes through every page for it. The tiles of *My profile* and *Pets & mounts* ar
 `update.py` asks GitHub for the latest release and takes the asset that ends in `-windows.zip`. So a new version is out as
 soon as a release with a higher number (`v1.3`) and that zip is published, and `__version__` in the zip has to be the same number.
 
+`.github/workflows/release.yml` does that when a new `__version__` is merged into main: GitHub builds the zip and publishes it with the
+text of `packaging/release-notes.md`, which has to be about that version.
+
 1. The app downloads the zip to `update` in its own folder, compares the SHA-256 that GitHub gives, and unpacks it to `update/new`.
    A Python without packages goes to `update/run`, since Windows does not move a folder that a program runs from.
 2. It starts `install.py` with that Python and closes. `install.py` waits for it to end, stops adb, renames the old folders to
