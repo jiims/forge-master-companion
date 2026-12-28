@@ -11,6 +11,8 @@ from PySide6.QtCore import QObject, Signal, Slot
 from forge_master import update
 from forge_master.update import Cancelled, Release, UpdateError
 
+MEGABYTE = 1 << 20
+
 
 class Updater(QObject):
     changed = Signal()
@@ -30,6 +32,21 @@ class Updater(QObject):
         self.can_install = update.can_install(application)
         self._stop = threading.Event()
         self._done.connect(self._act)
+
+    @property
+    def figures(self) -> dict[str, int]:
+        """How far the download is, in percent and in MB."""
+        total = round(self.release.size / MEGABYTE) if self.release is not None else 0
+        return {"percent": self.percent, "done": round(total * self.percent / 100), "total": total}
+
+    @property
+    def words(self) -> str:
+        """The key of how it stands."""
+        if self.state == "failed":
+            return self.problem
+        if self.state == "fetching" and self.percent == 100:
+            return "update_is_unpacking"
+        return f"update_is_{self.state or 'unknown'}"
 
     @property
     def busy(self) -> bool:

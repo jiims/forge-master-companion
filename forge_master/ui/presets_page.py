@@ -63,6 +63,7 @@ class PresetsPage(QWidget):
         self._filter_label = label("muted")
         row.addWidget(self._filter_label)
         self._filter = QComboBox()
+        self._filter_label.setBuddy(self._filter)
         row.addWidget(self._filter, stretch=1)
         column.addLayout(row)
         self._list = QListWidget()

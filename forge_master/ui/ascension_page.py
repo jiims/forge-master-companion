@@ -55,7 +55,8 @@ class _KindCard:
             fields["day"] = self._per_day  # what comes in of the others is mostly prizes, which nobody can foresee
         for place, (name, field) in enumerate(fields.items()):
             self._names[name] = label("small")
-            field.setMinimumWidth(60)
+            theme.make_room(field, least=60)
+            self._names[name].setBuddy(field)
             grid.addWidget(self._names[name], 0, place)
             grid.addWidget(field, 1, place)
             grid.setColumnStretch(place, 1)
@@ -105,9 +106,6 @@ class _KindCard:
         self._names["amount"].setText(translate(f"ascend_have_{self.kind}"))
         if "day" in self._names:
             self._names["day"].setText(translate("ascend_per_day"))
-        self._level.setAccessibleName(self._names["level"].text())
-        self._amount.setAccessibleName(self._names["amount"].text())
-        self._per_day.setAccessibleName(translate("ascend_per_day"))
 
     def show(self, found: Plan, pace: Pace | None = None) -> None:
         translate, look = self._translate, theme.look()

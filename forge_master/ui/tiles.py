@@ -18,7 +18,7 @@ from forge_master.ui.widgets import Bar
 
 def _text(words: str, color: str, size: int, weight: int = 400) -> QLabel:
     made = QLabel(words)
-    made.setStyleSheet(f"color: {color}; font-size: {size}px; font-weight: {weight};")
+    made.setStyleSheet(f"color: {color}; font-size: {theme.px(size)}px; font-weight: {weight};")
     return made
 
 
@@ -39,7 +39,7 @@ class CardTile(QFrame):
     def minimumSizeHint(self) -> QSize:
         """Never so low that its lines cover each other: the page scrolls then."""
         hint = super().minimumSizeHint()
-        return QSize(hint.width(), max(148, hint.height()))
+        return QSize(hint.width(), max(theme.px(148), hint.height()))
 
     def __init__(
         self, place: str, card: Card | None, catalog: StatCatalog, wanted: Ids[str], translate: Translator,
@@ -56,8 +56,9 @@ class CardTile(QFrame):
         column = QVBoxLayout(self)
         column.setContentsMargins(16, 13, 16, 13)
         column.setSpacing(6)
+        edge = f" border: 1px solid {look.line};" if look.strong else ""
         if card is None:
-            self.setStyleSheet(f"CardTile {{ background: {look.card}; border-radius: 18px; }}")
+            self.setStyleSheet(f"CardTile {{ background: {look.card}; border-radius: 18px;{edge} }}")
             column.addWidget(_text(place, look.muted, 13 + more, 600))
             column.addWidget(_text(translate("not_scanned"), look.faint, 15 + more, 600))
             column.addStretch(1)
@@ -71,7 +72,7 @@ class CardTile(QFrame):
         ground, on_tier = look.tier(card.tier)
         text, muted = (theme.INK, "#3A3B42") if look.dark else (look.text, look.muted)
         self.setStyleSheet(
-            f"CardTile {{ background: {ground if look.dark else look.card}; border-radius: 18px; }}"
+            f"CardTile {{ background: {ground if look.dark else look.card}; border-radius: 18px;{edge} }}"
         )
         main = ", ".join(
             f"{format_amount(amount)} {translate(f'main_{kind}')}"
@@ -100,7 +101,7 @@ class CardTile(QFrame):
             tag = QLabel(card.tier)
             tag.setStyleSheet(
                 f"background: {ground}; color: {on_tier}; border-radius: 7px; padding: 3px 8px;"
-                f"font-size: {12 + more}px; font-weight: 700;"
+                f"font-size: {theme.px(12 + more)}px; font-weight: 700;"
             )
             head.addWidget(tag)
             column.addLayout(head)

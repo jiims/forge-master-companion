@@ -70,6 +70,8 @@ class ForgePage(QWidget):
         self._earnings = label("small", wrap=True)
         self._ascended = Switch()
         self._ascended.toggled.connect(self._refresh)
+        self._level_label.setBuddy(self._level)
+        self._hammers_label.setBuddy(self._hammers)
         column.addLayout(
             row(self._level_label, self._level, self._hammers_label, self._hammers, None, self._ascended, spacing=12)
         )

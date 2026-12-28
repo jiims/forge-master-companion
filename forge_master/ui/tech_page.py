@@ -97,6 +97,7 @@ class TechPage(QWidget):
         holder, column = card(margin=18, spacing=10)
         self._goal_label = label("muted")
         self._goal, self._by = QComboBox(), QComboBox()
+        self._goal_label.setBuddy(self._goal)
         for goal in GOALS:
             self._goal.addItem("", goal)
         for by in ("potions", "hours"):
@@ -162,6 +163,8 @@ class TechPage(QWidget):
         self._clear.setText(translate("tech_clear"))
         self._researched.setText(translate("tech_researched"))
         self._other_title.setText(translate("tech_other"))
+        for box, key in ((self._tree, "tech_which_tree"), (self._tier, "tech_which_tier"), (self._by, "tech_by")):
+            box.setAccessibleName(translate(key))
         for index, tree in enumerate(TREES):
             self._tree.setItemText(index, translate(f"tree_{tree.lower()}"))
         for index in range(self._tier.count()):
@@ -195,6 +198,7 @@ class TechPage(QWidget):
             box = QSpinBox()
             box.setRange(0, node.max_level)
             box.setSuffix(f" / {node.max_level}")
+            box.setAccessibleName(node.name)
             box.setValue(self._levels[tree].get(node.id, 0))
             box.valueChanged.connect(
                 lambda level, tree=tree, node=node: self._set_level(tree, node.id, level)

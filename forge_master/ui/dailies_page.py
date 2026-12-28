@@ -198,15 +198,15 @@ class DailiesPage(QWidget):
         across.setSpacing(14)
         ground, color = theme.look().tags[STATE_TAGS.get(state, "plain")]
         mark = QLabel(self._translate(f"everything_state_{state}"))
-        mark.setFixedWidth(STATE_WIDTH)
+        theme.make_room(mark, width=STATE_WIDTH)
         mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
         mark.setStyleSheet(
             f"background: {ground}; color: {color}; border-radius: 8px; padding: 4px 0;"
-            "font-size: 12px; font-weight: 700;"
+            f"font-size: {theme.px(12)}px; font-weight: 700;"
         )
         name = label("headline", wrap=True)
         name.setText(self._translate(f"everything_part_{part}"))
-        name.setFixedWidth(PART_WIDTH)
+        theme.make_room(name, width=PART_WIDTH)
         said = Counter(event_words(self._translate, note) for note in notes if note.key not in UNSAID)
         words = label("small", wrap=True)
         words.setText("\n".join(text if times == 1 else f"{text} (×{times})" for text, times in said.items()))
@@ -246,14 +246,14 @@ class DailiesPage(QWidget):
             stage.setRange(1, STAGES)
             for box in (below, chapter, stage):
                 box.setKeyboardTracking(False)
-                box.setFixedWidth(84)
+                theme.make_room(box, width=84)
                 box.setAccessibleName(shown)
                 box.valueChanged.connect(self.changed)
             level = QWidget()
             inside = row(mode, below, chapter, stage, None)
             inside.setContentsMargins(0, 0, 0, 0)
             level.setLayout(inside)
-            level.setFixedWidth(LEVEL_WIDTH)
+            theme.make_room(level, width=LEVEL_WIDTH)
             for made in self._actions[dungeon].values():
                 made.clicked.connect(self._on_choice)
             for place, widget in ((0, name), (1, choice), (3, level)):
@@ -326,7 +326,7 @@ class DailiesPage(QWidget):
             odds.setText(self._translate("rival_chance", chance=round(100 * chance)))
             odds.setStyleSheet(f"color: {look.score(100 * chance)};")
             for widget, width in ((prize, 90), (strength, 90), (odds, 130)):
-                widget.setMinimumWidth(width)
+                theme.make_room(widget, least=width)
             across.addWidget(prize)
             across.addWidget(who)
             about = label("small")

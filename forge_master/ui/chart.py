@@ -35,7 +35,7 @@ class LineChart(QWidget):
         room = max((high - low) * 0.08, abs(high) * 0.01, 0.5 if high < 1e4 else 0.0)
         low, high = low - room, high + room
         widest = max(self.fontMetrics().horizontalAdvance(self._written(v)) for v in (min(values), max(values)))
-        area = QRectF(self.rect()).adjusted(widest + LABEL_GAP, ROOM_ABOVE, -ROOM_BESIDE, -ROOM_BELOW)
+        area = QRectF(self.rect()).adjusted(widest + LABEL_GAP, ROOM_ABOVE, -ROOM_BESIDE, -theme.px(ROOM_BELOW))
         start, span = times[0], max(times[-1] - times[0], 1.0)
 
         def spot(when: float, value: float) -> QPointF:
@@ -58,14 +58,14 @@ class LineChart(QWidget):
             painter.drawLine(QPointF(area.left(), y), QPointF(area.right(), y))
             painter.setPen(QColor(look.muted))
             painter.drawText(
-                QRectF(0, y - 10, area.left() - LABEL_GAP, 20),
+                QRectF(0, y - theme.px(10), area.left() - LABEL_GAP, theme.px(20)),
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, self._written(value),
             )
         for when, side in ((self._points[0][0], Qt.AlignmentFlag.AlignLeft),
                            (self._points[-1][0], Qt.AlignmentFlag.AlignRight)):
             painter.setPen(QColor(look.muted))
             painter.drawText(
-                QRectF(area.left(), area.bottom() + 4, area.width(), ROOM_BELOW - 4), side, _day(when)
+                QRectF(area.left(), area.bottom() + 4, area.width(), theme.px(ROOM_BELOW) - 4), side, _day(when)
             )
         line = QPen(QColor(self._color), 2)
         line.setJoinStyle(Qt.PenJoinStyle.RoundJoin)

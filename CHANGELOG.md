@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4 (28 December 2026)
+
+- **A progress bar for updates.** While a new version downloads, a bar fills up on every page, with the percentage and how many MB are in.
+- **Text size**, under *Accessibility* in Settings: normal, large, larger or largest. *Ctrl* and *+* or *-* does the same on every page, and *Ctrl* and *0* sets it back. The window grows with the text as far as the screen allows, and pages scroll sideways past that.
+- **Stronger contrast**, for both looks: darker or brighter words, edges around cards and fields, and a clear frame around what the keyboard is on.
+- **Blue and orange instead of green and red**, for anyone who can't tell those two apart.
+- **Screen readers** such as Narrator now have a name for every button and field.
+
 ## 1.3 (28 December 2026)
 
 - **Report or idea**, a new button at the top of every page. Say what went wrong or what you would like, and it opens GitHub with your text filled in, ready to send. For a bug it can also make a report file to add.
