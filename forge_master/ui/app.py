@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
 from PySide6.QtCore import QLockFile, QObject, QSize, QThread, Qt, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMenu,
     QMessageBox,
+    QProgressBar,
     QPushButton,
     QSlider,
     QStackedWidget,
@@ -69,7 +70,7 @@ from forge_master.domain.profile import (
     WeaponPreference,
 )
 from forge_master.domain.history import stage_number
-from forge_master.domain.progress import Progress
+from forge_master.domain.progress import TEXT_SIZES, Progress
 from forge_master.domain.session import started_now
 from forge_master.domain.stats import StatCatalog
 from forge_master.domain.swaps import Swap, from_steps
@@ -137,6 +138,8 @@ PLANNER_URL = "https://1vcian.me/fm"
 LOG_LIMIT = 500
 HISTORY_LIMIT = 500
 SIDEBAR_WIDTH = 236
+LEAST_SIZE = QSize(1160, 780)
+"""Of the window, at the normal text size."""
 SIDE_COLUMN_WIDTH = 344
 # Long enough that dragging the perfection slider writes the file once, not once a pixel.
 SAVE_DELAY_MS = 400
@@ -636,11 +639,15 @@ class MainWindow(QMainWindow):
         self._update_timer.setInterval(UPDATE_MS)
         self._update_timer.timeout.connect(self._look_for_updates)
 
-        self.setMinimumSize(1160, 780)
+        self.setMinimumSize(LEAST_SIZE)
         self.resize(1280, 880)
         self.setWindowIcon(theme.app_icon())
         wheel_needs_focus()
         self._alerts = Alerts(self, self._bring_up)
+        self._text_larger = QShortcut(QKeySequence("Ctrl++"), self, lambda: self._step_text(1))
+        self._text_larger.setKeys([QKeySequence("Ctrl++"), QKeySequence("Ctrl+=")])
+        self._text_smaller = QShortcut(QKeySequence("Ctrl+-"), self, lambda: self._step_text(-1))
+        self._text_normal = QShortcut(QKeySequence("Ctrl+0"), self, lambda: self._step_text(0))
         self._updater.key = update.load_key(STORAGE_DIRECTORY)
         self._build()
         self._load_profile()
@@ -712,6 +719,7 @@ class MainWindow(QMainWindow):
         self._settings_page.memory_changed.connect(self._on_memory_limits)
         self._settings_page.memory_changed.connect(self._schedule_save)
         self._settings_page.key_changed.connect(self._on_key)
+        self._settings_page.ease_changed.connect(self._choose_ease)
         self._settings_page.updates_changed.connect(self._schedule_save)
         self._alerts.discord_answered.connect(self._on_discord)
 
@@ -759,7 +767,7 @@ class MainWindow(QMainWindow):
         sidebar = QWidget()
         sidebar.setObjectName("sidebar")
         sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        sidebar.setFixedWidth(SIDEBAR_WIDTH)
+        theme.make_room(sidebar, width=SIDEBAR_WIDTH)
         layout = QVBoxLayout(sidebar)
         layout.setContentsMargins(16, 24, 16, 18)
         layout.setSpacing(12)
@@ -780,7 +788,7 @@ class MainWindow(QMainWindow):
         inside = QVBoxLayout(place)
         inside.setContentsMargins(0, 0, 0, 0)
         self._everything = button("primary")
-        self._everything.setIconSize(QSize(18, 18))
+        theme.make_room(self._everything, icon=18)
         self._everything.clicked.connect(self._on_everything)
         inside.addWidget(self._everything)
         layout.addWidget(place)
@@ -856,11 +864,11 @@ class MainWindow(QMainWindow):
         self._page_title = label("title")
         self._look_button = QToolButton()
         self._look_button.setProperty("role", "bare")
-        self._look_button.setIconSize(QSize(20, 20))
+        theme.make_room(self._look_button, icon=20)
         self._look_button.clicked.connect(self._switch_look)
         self._feedback_button = QToolButton()
         self._feedback_button.setProperty("role", "bare")
-        self._feedback_button.setIconSize(QSize(20, 20))
+        theme.make_room(self._feedback_button, icon=20)
         self._feedback_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self._feedback_button.clicked.connect(lambda: self._feedback.ask())
         pill = QFrame()
@@ -872,7 +880,7 @@ class MainWindow(QMainWindow):
         self._device_dot.setFixedSize(9, 9)
         inside.addWidget(self._device_dot)
         self._device_box = QComboBox()
-        self._device_box.setMinimumWidth(230)
+        theme.make_room(self._device_box, least=230)
         self._device_box.activated.connect(self._restart_idle)
         inside.addWidget(self._device_box)
         self._refresh_button = QToolButton()
@@ -886,7 +894,7 @@ class MainWindow(QMainWindow):
         self._more_button.setMenu(menu)
         self._more_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         for made in (self._refresh_button, self._more_button):
-            made.setIconSize(QSize(18, 18))
+            theme.make_room(made, icon=18)
             inside.addWidget(made)
         bar = QWidget()
         line = row(self._page_title, None, self._feedback_button, self._look_button, pill)
@@ -919,6 +927,9 @@ class MainWindow(QMainWindow):
         line = row(self._update_text, self._update_news, self._update_go, self._update_hide, spacing=12)
         line.setStretch(0, 1)
         column.addLayout(line)
+        self._update_progress = QProgressBar()
+        self._update_progress.setTextVisible(False)  # the line above says it
+        column.addWidget(self._update_progress)
         self._update_note = ""
         """How the last update went, until there is something newer to say."""
         self._update_waved = ""
@@ -944,14 +955,13 @@ class MainWindow(QMainWindow):
         shown = release is not None and (state in ("fetching", "ready") or release.version != self._update_waved)
         self._update_bar.setVisible(shown or bool(self._update_note))
         if shown:
-            key = updater.problem if state == "failed" else "update_is_found" if state == "checking" else f"update_is_{state}"
-            if state == "fetching" and updater.percent == 100:
-                key = "update_is_unpacking"
-            self._update_text.setText(
-                translate(key, version=release.version, mine=__version__, percent=updater.percent)
-            )
+            key = "update_is_found" if state == "checking" else updater.words
+            self._update_text.setText(translate(key, version=release.version, mine=__version__, **updater.figures))
         elif self._update_note:
             self._update_text.setText(translate(self._update_note, mine=__version__))
+        self._update_progress.setVisible(state == "fetching")
+        self._update_progress.setValue(updater.percent)
+        self._update_progress.setAccessibleName(self._update_text.text())
         self._update_news.setVisible(shown and updater.can_install)
         self._update_go.setVisible(shown and state != "fetching")
         self._update_news.setText(translate("update_news"))
@@ -1167,7 +1177,7 @@ class MainWindow(QMainWindow):
         columns.addWidget(scrolled(self._criteria_group), stretch=1)
         self._perfection.wheelEvent = lambda event: event.ignore()  # the wheel scrolls the page
         side = QWidget()
-        side.setFixedWidth(SIDE_COLUMN_WIDTH)
+        theme.make_room(side, width=SIDE_COLUMN_WIDTH)
         right = QVBoxLayout(side)
         right.setContentsMargins(0, 0, 0, 0)
         right.setSpacing(18)
@@ -1225,7 +1235,7 @@ class MainWindow(QMainWindow):
         self._perfection.valueChanged.connect(self._update_requirements)
         self._perfection.valueChanged.connect(self._schedule_save)
         self._perfection_label = label("slider")
-        self._perfection_label.setMinimumWidth(66)
+        theme.make_room(self._perfection_label, least=66)
         self._perfection_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         line = row(self._perfection_title, self._perfection, self._perfection_label, spacing=16)
         line.setStretch(1, 1)
@@ -1258,12 +1268,13 @@ class MainWindow(QMainWindow):
             box.setSingleStep(5)
             box.setSuffix(" %")
             box.setSpecialValueText("-")
-            box.setFixedWidth(100)
+            theme.make_room(box, width=100)
             # Not at every keystroke: 50 would start as 5.
             box.setKeyboardTracking(False)
             box.valueChanged.connect(self._show_targets)
             box.valueChanged.connect(self._schedule_save)
             self._targets[stat], self._goal_names[stat] = box, label(wrap=True)
+            box.setAccessibleName(f"{self._translate('targets_title')}: {definition.display_name}")
             self._goal_now[stat] = label("small")
             cell = self._goal_cells[stat] = QWidget(self._goals)
             words = QVBoxLayout()
@@ -1310,7 +1321,6 @@ class MainWindow(QMainWindow):
             self._goal_now[stat].setStyleSheet(
                 f"color: {look.good if hit else look.poor if target and gear else look.muted};"
             )
-            self._targets[stat].setAccessibleName(f"{translate('targets_title')}: {name}")
         words = translate("targets_hint" if gear else "targets_scan")
         missing = len(SLOTS) - len(self._progress.collection.items)
         if gear and missing > 0:
@@ -1445,7 +1455,7 @@ class MainWindow(QMainWindow):
         column.addLayout(line)
         self._start_button, self._stop_button = button(), button()
         for made in (self._start_button, self._stop_button):
-            made.setIconSize(QSize(18, 18))
+            theme.make_room(made, icon=18)
             column.addWidget(made)
         self._start_button.clicked.connect(self.start_bot)
         self._stop_button.setEnabled(False)
@@ -1477,14 +1487,41 @@ class MainWindow(QMainWindow):
         self._wear_look(name)
         self._schedule_save()
 
+    @Slot()
+    def _choose_ease(self) -> None:
+        kept, page = self._progress, self._settings_page
+        kept.text_size, kept.strong_contrast, kept.safe_colors = page.text_size, page.strong_contrast, page.safe_colors
+        self._wear_look(kept.theme)
+        self._schedule_save()
+
+    def _step_text(self, steps: int) -> None:
+        """Larger or smaller by so many sizes, or the normal one for 0."""
+        place = TEXT_SIZES.index(self._progress.text_size) + steps if steps else TEXT_SIZES.index(100)
+        self._settings_page.text_size = TEXT_SIZES[max(0, min(len(TEXT_SIZES) - 1, place))]
+        self._choose_ease()
+
     def _wear_look(self, name: str) -> None:
-        theme.use(name)
+        kept = self._progress
+        theme.use(name, kept.text_size, kept.strong_contrast, kept.safe_colors)
+        self._make_room()
         self._undressed = set(PAGES)
         for made in self._shell:
             theme.dress(made, "dailies")  # of which "Do everything" has the colours
         self._ground.update()
         self._name_shell()
         self._dress_page()
+
+    def _make_room(self) -> None:
+        """Larger words need a larger window, as far as the screen goes. Past that the pages scroll sideways."""
+        screen = self._screen_size()
+        self.setMinimumSize(
+            max(LEAST_SIZE.width(), min(theme.px(LEAST_SIZE.width()), screen.width())),
+            max(LEAST_SIZE.height(), min(theme.px(LEAST_SIZE.height()), screen.height())),
+        )
+
+    def _screen_size(self) -> QSize:
+        """What a window can have of it, without its frame."""
+        return self.screen().availableSize() - (self.frameSize() - self.size())
 
     @Slot()
     def _dress_page(self, index: int | None = None) -> None:

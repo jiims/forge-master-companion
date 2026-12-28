@@ -5,7 +5,7 @@ from __future__ import annotations
 from html import escape
 from typing import Callable, Collection as Ids, Sequence
 
-from PySide6.QtCore import QSize, Qt, Signal, Slot
+from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import QComboBox, QGridLayout, QSpinBox, QVBoxLayout, QWidget
 
@@ -43,7 +43,7 @@ class ScanBar(QWidget):
         self._buttons = {}
         for mode, key in modes:
             made = button("second" if self._buttons else "")
-            made.setIconSize(QSize(18, 18))
+            theme.make_room(made, icon=18)
             made.clicked.connect(lambda _=False, mode=mode: self.scan_requested.emit(mode))
             self._buttons[key] = made
         self.buttons = self._buttons
@@ -236,7 +236,7 @@ class GearPage(_ScanPage):
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         size = event.size()
-        more = next((more for w, h, more in ROOM if size.width() >= w and size.height() >= h), 0)
+        more = next((more for w, h, more in ROOM if size.width() >= theme.px(w) and size.height() >= theme.px(h)), 0)
         if more != self._more:
             self._more = more
             self._refresh()
@@ -383,6 +383,7 @@ class UnitsPage(_ScanPage):
         self._roll.setRange(0, 100)
         self._roll.setSingleStep(5)
         self._roll.setSuffix("%")
+        self._roll_label.setBuddy(self._roll)
         column.addLayout(row(self._lock, None, self._every, self._roll_label, self._roll, spacing=12))
         self._every.currentIndexChanged.connect(self.locking_changed)
         # Not at every keystroke of a number.
@@ -419,6 +420,7 @@ class UnitsPage(_ScanPage):
     def retranslate(self) -> None:
         self._lock.setText(self._translate("lock_switch"))
         self._lock.setToolTip(self._translate("lock_tip"))
+        self._every.setAccessibleName(self._translate("lock_switch"))
         self._every.setItemText(0, self._translate("lock_every"))
         self._every.setItemText(1, self._translate("lock_one"))
         self._roll_label.setText(self._translate("lock_roll"))

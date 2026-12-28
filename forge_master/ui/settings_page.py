@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QLineEdit, QSpinBox, QVBoxLayout, QWidget
 from forge_master import __version__
 from forge_master.discord import is_address
 from forge_master.domain.progress import (
-    ALERTS, DISCORD, MEMORY_LEFT_RANGE, MEMORY_USED_RANGE, THEMES, WATCH_EVERY, Progress,
+    ALERTS, DISCORD, MEMORY_LEFT_RANGE, MEMORY_USED_RANGE, TEXT_SIZES, THEMES, WATCH_EVERY, Progress,
 )
 from forge_master.memory import GIGABYTE, Use
 from forge_master.ui.scan_pages import ScanBar
@@ -25,6 +25,8 @@ class SettingsPage(QWidget):
     """How the app looks, when it calls, and where it keeps things."""
 
     look_chosen = Signal(str)
+    ease_changed = Signal()
+    """The text size, the contrast or the colours."""
     alerts_changed = Signal()
     alert_tried = Signal()
     webhook_changed = Signal(str)
@@ -55,7 +57,7 @@ class SettingsPage(QWidget):
         QVBoxLayout(self).addWidget(scrolled(content))
 
         self._titles = {name: label("heading") for name in (
-            "look", "updates", "waiting", "memory", "alerts", "discord", "bugs", "explorer", "files",
+            "look", "ease", "updates", "waiting", "memory", "alerts", "discord", "bugs", "explorer", "files",
         )}
         holder, column = card()
         self._looks = {name: button() for name in THEMES}
@@ -66,6 +68,7 @@ class SettingsPage(QWidget):
         column.addLayout(row(choice, None))
         layout.addWidget(holder)
 
+        layout.addWidget(self._build_ease())
         layout.addWidget(self._build_updates())
         layout.addWidget(self._build_waiting())
         layout.addWidget(self._build_memory())
@@ -150,6 +153,37 @@ class SettingsPage(QWidget):
         layout.addWidget(holder)
         layout.addStretch(1)
 
+    def _build_ease(self) -> QWidget:
+        holder, column = card()
+        self._text_title, self._ease_keys = label("headline"), label("small", wrap=True)
+        self._text_sizes = {size: button() for size in TEXT_SIZES}
+        choice, self._text_group = segment(self._text_sizes.values(), self)
+        self._strong, self._safe = Switch(), Switch()
+        for made in (*self._text_sizes.values(), self._strong, self._safe):
+            made.clicked.connect(self.ease_changed)
+        column.addWidget(self._titles["ease"])
+        column.addLayout(row(self._text_title, choice, None, spacing=16))
+        column.addWidget(self._ease_keys)
+        column.addWidget(self._strong)
+        column.addWidget(self._safe)
+        return holder
+
+    @property
+    def text_size(self) -> int:
+        return next((size for size, made in self._text_sizes.items() if made.isChecked()), TEXT_SIZES[0])
+
+    @text_size.setter
+    def text_size(self, size: int) -> None:
+        self._text_sizes[size].setChecked(True)
+
+    @property
+    def strong_contrast(self) -> bool:
+        return self._strong.isChecked()
+
+    @property
+    def safe_colors(self) -> bool:
+        return self._safe.isChecked()
+
     def _build_updates(self) -> QWidget:
         holder, column = card()
         self._update_state, self._update_look = label(wrap=True), button()
@@ -224,7 +258,10 @@ class SettingsPage(QWidget):
         return self._find_updates.isChecked()
 
     def load_choices(self, progress: Progress, key: str) -> None:
-        """What came with version 1.2."""
+        """What came with version 1.2 and later."""
+        self.text_size = progress.text_size
+        self._strong.setChecked(progress.strong_contrast)
+        self._safe.setChecked(progress.safe_colors)
         self._paces[progress.watch_every].setChecked(True)
         made = (*self._limits.values(), *self._warns.values(), self._find_updates, self._key)
         for widget in made:
@@ -264,10 +301,7 @@ class SettingsPage(QWidget):
         updater, words = self._updater, {"mine": __version__}
         if updater.release is not None:
             words["version"] = updater.release.version
-        key = f"update_is_{updater.state or 'unknown'}"
-        if updater.state == "failed":
-            key = updater.problem
-        self._update_state.setText(self._translate(key, percent=updater.percent, **words))
+        self._update_state.setText(self._translate(updater.words, **updater.figures, **words))
         self._update_look.setEnabled(not updater.busy)
         # In a public repository nobody needs a key.
         needed = bool(self._key.text()) or updater.problem in KEY_PROBLEMS and updater.state in ("failed", "checking")
@@ -332,6 +366,13 @@ class SettingsPage(QWidget):
             made.setText(translate(f"settings_{name}"))
         for name, made in self._looks.items():
             made.setText(translate(f"look_{name}"))
+        self._text_title.setText(translate("ease_text"))
+        for size, made in self._text_sizes.items():
+            made.setText(translate(f"ease_text_{size}"))
+            made.setAccessibleName(f"{translate('ease_text')}: {made.text()}")
+        self._ease_keys.setText(translate("ease_keys"))
+        self._strong.setText(translate("ease_strong"))
+        self._safe.setText(translate("ease_safe"))
         for name, made in self._alerts.items():
             made.setText(translate(f"alert_{name}"))
         for name, made in self._events.items():

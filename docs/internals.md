@@ -113,6 +113,14 @@ picture every 5 seconds, or every second if the player picks that in Settings (`
 warn: with less than so many percent left of what Windows can give, or with more than so many GB in all programs of
 `memory.EMULATORS` together. `_check_memory` in `ui/app.py` asks it, and writes the biggest programs to the log every 10 minutes. One case is not explained: 42.6 GB after a night, several times what was measured.
 
+## Accessibility
+
+`theme.use` takes the text size in percent, stronger contrast and the colours without green and red, and makes the look
+from them. Font sizes in the style sheet follow by themselves; one written anywhere else has to go through `theme.px`, and
+a fixed width or height that holds words through `theme.make_room`. `tests/test_accessibility.py` goes through every page at
+every size for words that are cut, and for fields without a name for screen readers. A label names the field beside it with
+`setBuddy`.
+
 ## Updates
 
 `update.py` asks GitHub for the latest release and takes the asset that ends in `-windows.zip`. So a new version is out as

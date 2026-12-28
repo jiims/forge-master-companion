@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 import zipfile
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -282,6 +283,26 @@ def test_one_press_updates_the_app(installed, home) -> None:
     assert handed == [home, "closed"]
 
 
+def test_a_bar_shows_how_far_the_download_is(installed) -> None:
+    window, _ = installed
+    window._updater.look()
+    wait_for(window, "found")
+    bar = window._update_progress
+    assert bar.isHidden()
+    release = window._updater.release = replace(window._updater.release, size=117 << 20)
+    window._updater._become("fetching", release)
+    window._updater._advance(10)
+    assert not bar.isHidden() and bar.value() == 10
+    assert "10% (12 of 117 MB)" in window._update_text.text()
+    assert "10% (12 of 117 MB)" in window._settings_page._update_state.text()
+    assert bar.accessibleName() == window._update_text.text()
+    window._updater._advance(100)
+    assert not bar.isHidden() and bar.value() == 100 and "Unpacking" in window._update_text.text()
+    assert "Unpacking" in window._settings_page._update_state.text()
+    window._updater.fail("update_broken")
+    assert bar.isHidden()
+
+
 def test_forging_is_not_broken_off(installed, home, monkeypatch) -> None:
     window, handed = installed
     window._updater.look()
@@ -303,7 +324,7 @@ def test_later_means_later(installed, github) -> None:
     window._updater.look()
     wait_for(window, "found")
     assert window._update_bar.isHidden()
-    github.tag = "v1.4"
+    github.tag = "v9.4"
     window._updater.look()
     wait_for(window, "found")
     assert not window._update_bar.isHidden()

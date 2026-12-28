@@ -141,7 +141,7 @@ def table(
     made.setFocusPolicy(Qt.FocusPolicy.NoFocus)
     made.setShowGrid(False)
     made.verticalHeader().setVisible(False)
-    made.verticalHeader().setDefaultSectionSize(row_height)
+    theme.make_room(made, rows=row_height)
     header = made.horizontalHeader()
     header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
     header.setHighlightSections(False)
@@ -241,7 +241,7 @@ class NavDelegate(QStyledItemDelegate):
         self._pages = pages
 
     def sizeHint(self, option, index) -> QSize:
-        return QSize(100, self.HEIGHT)
+        return QSize(100, max(self.HEIGHT, theme.px(34)))
 
     def paint(self, painter: QPainter, option, index) -> None:
         look, page = theme.look(), self._pages[index.row()]

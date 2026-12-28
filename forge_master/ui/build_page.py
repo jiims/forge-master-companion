@@ -16,6 +16,7 @@ from forge_master.domain.stats import StatCatalog
 from forge_master.game.amounts import format_amount, parse_amount
 from forge_master.game.combat import DEFAULT_WINDUP, BuildStats, estimate
 from forge_master.game.skills import BY_ID, SKILLS, SLOTS, Skill
+from forge_master.ui import theme
 from forge_master.ui import pictures
 from forge_master.ui.scan_pages import ScanBar
 from forge_master.ui.translations import Translator
@@ -88,8 +89,9 @@ class BuildPage(QWidget):
         self._gain.setSuffix(" %")
         self._gain.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
         self._gain.setValue(DEFAULT_MINIMUM_GAIN)
-        self._gain.setFixedWidth(FIELD_WIDTH)
+        theme.make_room(self._gain, width=FIELD_WIDTH)
         self._gain.valueChanged.connect(self._on_change)
+        self._gain_label.setBuddy(self._gain)
         column.addLayout(row(self._goal_title, choice, None, self._gain_label, self._gain, spacing=16))
         self._goals[Goal.BALANCED].setChecked(True)
         return self._goal_card
@@ -107,8 +109,9 @@ class BuildPage(QWidget):
             (self._damage_label, self._damage, "12.3m"), (self._health_label, self._health, "98.7m")
         ):
             field.setPlaceholderText(example)
-            field.setFixedWidth(FIELD_WIDTH + 20)
+            theme.make_room(field, width=FIELD_WIDTH + 20)
             field.textChanged.connect(self._on_change)
+            name.setBuddy(field)
             line.addWidget(name)
             line.addWidget(field)
             line.addSpacing(14)
@@ -129,9 +132,10 @@ class BuildPage(QWidget):
             box.setSuffix(" %")
             box.setSpecialValueText("-")
             box.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
-            box.setFixedWidth(FIELD_WIDTH)
+            theme.make_room(box, width=FIELD_WIDTH)
             box.valueChanged.connect(self._on_change)
             place, line_number = 3 * (index // rows), index % rows
+            name.setBuddy(box)
             grid.addWidget(name, line_number, place)
             grid.addWidget(box, line_number, place + 1)
             grid.setColumnStretch(place + 2, 1)
@@ -147,16 +151,18 @@ class BuildPage(QWidget):
         self._skills: list[tuple[QComboBox, QLabel, QLineEdit, QLabel, QLineEdit]] = []
         for _ in range(SLOTS):
             choice = QComboBox()
-            choice.setMinimumWidth(230)
+            theme.make_room(choice, least=230)
             choice.addItem("", None)
             for skill in reversed(SKILLS):
                 choice.addItem(f"{skill.name} ({skill.rarity})", skill.id)
             choice.setIconSize(QSize(PICTURE, PICTURE))
             damage, health = QLineEdit(), QLineEdit()
             for field in (damage, health):
-                field.setFixedWidth(FIELD_WIDTH + 20)
+                theme.make_room(field, width=FIELD_WIDTH + 20)
                 field.textChanged.connect(self._on_change)
             line = (choice, label("muted"), damage, label("muted"), health)
+            line[1].setBuddy(damage)
+            line[3].setBuddy(health)
             choice.currentIndexChanged.connect(self._show_skill_fields)
             choice.currentIndexChanged.connect(self._on_change)
             self._skills.append(line)
@@ -205,7 +211,8 @@ class BuildPage(QWidget):
         self._limits.setText(translate("build_limits"))
         self._skills_title.setText(translate("build_my_skills"))
         self._skills_hint.setText(translate("build_skills_hint"))
-        for choice, damage_label, _, health_label, _ in self._skills:
+        for number, (choice, damage_label, _, health_label, _) in enumerate(self._skills, 1):
+            choice.setAccessibleName(f"{translate('build_my_skills')} {number}")
             choice.setItemText(0, translate("build_no_skill"))
             damage_label.setText(translate("skill_damage"))
             health_label.setText(translate("skill_health"))

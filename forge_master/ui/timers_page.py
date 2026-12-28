@@ -57,6 +57,7 @@ class TimersPage(QWidget):
         self._eggs_title, self._eggs = label("muted"), QComboBox()
         for rarity in ONLY_EGGS:
             self._eggs.addItem("", rarity)
+        self._eggs_title.setBuddy(self._eggs)
         self._eggs.currentIndexChanged.connect(self.eggs_changed)
         column.addLayout(row(self._eggs_title, self._eggs, None, spacing=12))
         self._every, self._reward_next = label("muted"), label("muted")
@@ -190,6 +191,8 @@ class TimersPage(QWidget):
         for index, rarity in enumerate(ONLY_EGGS):
             self._eggs.setItemText(index, translate(f"eggs_only_{rarity.casefold()}" if rarity else "eggs_highest"))
         self._every.setText(translate("reward_every"))
+        for box in (self._hours, self._minutes):
+            box.setAccessibleName(f"{translate('chores_reward')} {translate('reward_every')}")
         self._hours.setSuffix(translate("reward_hours"))
         self._minutes.setSuffix(translate("reward_minutes"))
         self.refresh()

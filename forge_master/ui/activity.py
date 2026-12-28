@@ -38,11 +38,11 @@ class ActivityList(QWidget):
         across.setContentsMargins(0, 0, 0, 0)
         across.setSpacing(12)
         mark = QLabel(words)
-        mark.setFixedWidth(TAG_WIDTH)
+        theme.make_room(mark, width=TAG_WIDTH)
         mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
         mark.setStyleSheet(
             f"background: {ground}; color: {color}; border-radius: 8px; padding: 4px 0;"
-            "font-size: 12px; font-weight: 700;"
+            f"font-size: {theme.px(12)}px; font-weight: 700;"
         )
         across.addWidget(mark, alignment=Qt.AlignmentFlag.AlignTop)
         drawn = pictures.shown("item", item, PICTURE) if item else None

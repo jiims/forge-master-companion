@@ -201,7 +201,7 @@ class AdvicePage(QWidget):
             across.setSpacing(14)
             count, words = label("figure"), QVBoxLayout()
             count.setText(str(number))
-            count.setFixedWidth(28)
+            theme.make_room(count, width=28)
             words.setSpacing(1)
             piece, change, gain = label("headline"), label("small", wrap=True), label("headline")
             piece.setText(self._translate(f"slot_{step.piece.lower()}"))
@@ -256,7 +256,7 @@ class AdvicePage(QWidget):
             made = label("headline")
             made.setText(translate("advice_target_line", count=count, name=self._stat(stat)))
             made.setStyleSheet(
-                f"background: {theme.look().field}; border-radius: 9px; padding: 5px 10px; font-size: 13px;"
+                f"background: {theme.look().field}; border-radius: 9px; padding: 5px 10px; font-size: {theme.px(13)}px;"
             )
             chips.append(made)
         column.addWidget(flow(chips))

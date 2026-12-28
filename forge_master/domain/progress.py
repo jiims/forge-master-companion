@@ -22,6 +22,8 @@ from forge_master.game.tech import GOALS, NODES, TREES
 
 LOCK_ROLL = 70
 THEMES = ("light", "dark")
+TEXT_SIZES = (100, 115, 130, 150)
+"""In percent of the normal one."""
 ALERTS = ("trouble", "top_item", "timers")
 DISCORD = ("trouble", "equipped", "review", "egg", "research", "forge", "dungeon", "challenge")
 """What can be sent to Discord."""
@@ -106,6 +108,10 @@ class Progress:
     memory_alerts: frozenset[str] = frozenset({"left"})
     """Which of the two limits to warn of: "left" and "emulator"."""
     find_updates: bool = True
+    text_size: int = TEXT_SIZES[0]
+    strong_contrast: bool = False
+    safe_colors: bool = False
+    """Blue and orange for good and poor, which can be told apart without seeing red or green."""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -149,6 +155,9 @@ class Progress:
             "memory_used": self.memory_used,
             "memory_alerts": sorted(self.memory_alerts),
             "find_updates": self.find_updates,
+            "text_size": self.text_size,
+            "strong_contrast": self.strong_contrast,
+            "safe_colors": self.safe_colors,
             "advice": None if self.advice is None else self.advice.to_dict(),
         }
 
@@ -209,6 +218,9 @@ class Progress:
                 raw.get("memory_alerts", ("left",) if "trouble" in raw.get("alerts", ALERTS) else ())
             ) & {"left", "emulator"},
             bool(raw.get("find_updates", True)),
+            raw["text_size"] if raw.get("text_size") in TEXT_SIZES else TEXT_SIZES[0],
+            bool(raw.get("strong_contrast", False)),
+            bool(raw.get("safe_colors", False)),
         )
 
     def save(self, path: Path) -> None:

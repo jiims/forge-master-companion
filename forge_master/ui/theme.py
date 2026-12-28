@@ -3,7 +3,8 @@ that the game gives its tiers. Everything that has a colour asks the current loo
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Iterable, Mapping
@@ -11,7 +12,7 @@ from typing import Iterable, Mapping
 from PySide6.QtCore import QByteArray, QSize, Qt
 from PySide6.QtGui import QColor, QFontDatabase, QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QScrollArea, QWidget
 
 from forge_master.game.items import AGES
 
@@ -81,6 +82,9 @@ class Look:
     chosen: tuple[str, str] | None = None
     """A pressed chip. None where it takes the colour of the page."""
     stats: Mapping[str, str] = field(default_factory=dict)
+    warning: str = ""
+    """Of words that warn. Empty where it is the colour of what is fair."""
+    strong: bool = False
 
     @property
     def dark(self) -> bool:
@@ -174,19 +178,59 @@ DARK = Look(
 )
 LOOKS = {look.name: look for look in (LIGHT, DARK)}
 _current = LIGHT
+_text = 100
 
 
 def look() -> Look:
     return _current
 
 
-def use(name: str) -> None:
+def _safe(look: Look) -> Look:
+    """Blue and orange for good and poor, for eyes that do not tell green from red."""
+    good, fair, poor = ("#7CB8FF", "#F1E7A8", "#FF9A4D") if look.dark else ("#1D4ED8", "#5B6377", "#B34700")
+    tags = {"good": ("#1E3350", good), "bad": ("#46301F", poor)} if look.dark else {
+        "good": ("#DFE8FF", "#1E40AF"), "bad": ("#FFE8D6", "#8F3900"),
+    }
+    return replace(look, good=good, fair=fair, poor=poor, warning=poor, tags={**look.tags, **tags})
+
+
+def _reach(color: str, ground: str, dark: bool, goal: float = 7.0) -> str:
+    """The colour, as much lighter or darker as it takes to stand out from the ground."""
+    while contrast(color, ground) < goal:
+        color = _mix(color, "#ffffff" if dark else "#000000", 0.08)
+    return color
+
+
+def _strong(look: Look) -> Look:
+    dark = look.dark
+    if dark:
+        look = replace(look, ground="#000000", side="#0E0F12", card="#0E0F12", field="#23262D", hover="#3A3F4A",
+                       line="#8A8F9C", text="#FFFFFF", muted="#DADCE4", faint="#B4B8C4")
+    else:
+        look = replace(look, ground="#FFFFFF", field="#E6EAF2", hover="#CDD4E2", line="#5B6377", text="#000000",
+                       muted="#2F3546", faint="#454C5F")
+    return replace(
+        look, strong=True, **{name: _reach(getattr(look, name), look.card, dark) for name in ("good", "fair", "poor")},
+        warning=_reach(look.warning, look.card, dark) if look.warning else "",
+        accents={page: (_reach(color, tint, dark), tint) for page, (color, tint) in look.accents.items()},
+        tags={name: (ground, _reach(color, ground, dark)) for name, (ground, color) in look.tags.items()},
+    )
+
+
+def px(size: float) -> int:
+    """How large that is at the text size the player chose. For everything that has to hold words."""
+    return round(size * _text / 100)
+
+
+def use(name: str, text: int = 100, strong: bool = False, safe: bool = False) -> Look:
     """From now on. ``dress`` then puts it on what is there, part by part."""
-    global _current
-    _current = LOOKS[name]
+    global _current, _text
+    made = _safe(LOOKS[name]) if safe else LOOKS[name]
+    _current, _text = _strong(made) if strong else made, text
     if not QFontDatabase.families() or _current.font not in QFontDatabase.families():
         for file in sorted((HERE / "fonts").glob("*.ttf")):
             QFontDatabase.addApplicationFont(str(file))
+    return _current
 
 
 def dress(widget: QWidget, *pages: str) -> None:
@@ -196,6 +240,33 @@ def dress(widget: QWidget, *pages: str) -> None:
     pages that do not show, and that takes long enough to notice.
     """
     widget.setStyleSheet(stylesheet(_current, pages))
+    sideways = Qt.ScrollBarPolicy.ScrollBarAsNeeded if _text > 100 else Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+    for area in widget.findChildren(QScrollArea):
+        area.setHorizontalScrollBarPolicy(sideways)
+    for part in (widget, *widget.findChildren(QWidget)):
+        if part.property(ROOM) is not None:
+            _give_room(part)
+
+
+ROOM = "room"
+
+
+def make_room(widget: QWidget, **sizes: int) -> None:
+    """Sizes that hold words, as they are at the normal text size: ``width`` and ``height`` for exact ones,
+    ``least`` for a width that may grow, and ``rows`` for the lines of a table; ``icon`` for the one beside the words. ``dress`` keeps them right."""
+    widget.setProperty(ROOM, sizes)
+    _give_room(widget)
+
+
+def _give_room(widget: QWidget) -> None:
+    ways = {"width": "setFixedWidth", "height": "setFixedHeight", "least": "setMinimumWidth"}
+    for name, size in widget.property(ROOM).items():
+        if name == "rows":
+            widget.verticalHeader().setDefaultSectionSize(px(size))
+        elif name == "icon":
+            widget.setIconSize(QSize(px(size), px(size)))
+        else:
+            getattr(widget, ways[name])(px(size))
 
 
 @lru_cache(maxsize=256)
@@ -319,6 +390,9 @@ QSpinBox::up-button, QDoubleSpinBox::up-button, QSpinBox::down-button, QDoubleSp
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: url("ICONS/up.svg"); width: 10px; height: 10px; }
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: url("ICONS/down.svg"); width: 10px; height: 10px; }
 
+QProgressBar { background: $field; border: none; border-radius: 4px; max-height: 8px; min-height: 8px; }
+QProgressBar::chunk { background: $good; border-radius: 4px; }
+
 QSlider { background: transparent; min-height: 26px; }
 QSlider::groove:horizontal { height: 10px; background: $line; border-radius: 5px; }
 QSlider::handle:horizontal { width: 24px; margin: -7px 0; border-radius: 12px; }
@@ -329,6 +403,20 @@ QScrollBar:horizontal { background: transparent; height: 10px; margin: 0; }
 QScrollBar::handle:horizontal { background: $hover; border-radius: 4px; min-width: 30px; margin: 1px 0; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+"""
+
+STRONG = """
+QFrame[role="card"], QFrame[role="missions"], QFrame[role="pill"], QFrame[role="segment"], QProgressBar {
+    border: 1px solid $line;
+}
+QPushButton[role="chip"], QPushButton[role="stat"] { border: 1px solid $line; }
+QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox, QPlainTextEdit[role="typed"] { border-color: $line; }
+QPushButton:focus, QToolButton:focus, QPushButton[role="chip"]:focus, QPushButton[role="stat"]:focus {
+    border: 2px solid $text;
+}
+QComboBox:focus, QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPlainTextEdit[role="typed"]:focus {
+    border-color: $text;
+}
 """
 
 PAGE = """
@@ -365,12 +453,12 @@ def stylesheet(look: Look, pages: Iterable[str]) -> str:
     shared = {
         "font": look.font, "ground": look.ground, "side": look.side, "card": look.card, "field": look.field,
         "hover": look.hover, "line": look.line, "text": look.text, "muted": look.muted, "faint": look.faint,
-        "fair": look.fair, "chip": look.muted if look.dark else "#3B4256",
+        "fair": look.warning or look.fair, "good": look.good, "chip": look.muted if look.dark else "#3B4256",
         "stat": look.field if not look.dark else "#24272E",
         "segment": look.text if look.dark else look.card, "segmenttext": INK if look.dark else look.text,
         **{f"missions{n}": color for n, color in enumerate(look.missions)},
     }
-    parts = [_fill(BASE, shared)]
+    parts = [_fill(BASE + STRONG if look.strong else BASE, shared)]
     for page in pages:
         accent, tint = look.accents[page]
         primary, on = look.primary or (accent, "#ffffff"), look.chosen or (accent, "#ffffff")
@@ -390,4 +478,5 @@ def stylesheet(look: Look, pages: Iterable[str]) -> str:
         parts.append(
             f'QWidget[page="equip"] QPushButton[stat="{stat}"]:checked {{ background: {color}; color: {INK}; }}'
         )
-    return "\n".join(parts).replace("ICONS", ICONS)
+    sheet = "\n".join(parts).replace("ICONS", ICONS)
+    return re.sub(r"font-size: (\d+)px", lambda found: f"font-size: {px(int(found[1]))}px", sheet)
