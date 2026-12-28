@@ -5,7 +5,7 @@ Built from two community projects:
 1. forge-master-auto-equip by KarahanKARA
    https://github.com/KarahanKARA/forge-master-auto-equip
    The device, vision, loop and window code started there (commit 7678398). That repository
-   carries no licence, so ask its author before publishing this app or its source.
+   carries no licence. What comes from it stays its author's.
 
 2. Forge Master Calculator & Wiki by 1vcian
    https://github.com/1vcian/fm

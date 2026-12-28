@@ -115,6 +115,7 @@ class TechPage(QWidget):
         self._other_title = label("headline")
         column.addWidget(self._other_title)
         self._other = table(len(OTHER_COLUMNS), wide=[len(OTHER_COLUMNS) - 1])
+        self._other.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         column.addWidget(self._other, stretch=2)
         self._note = label("small", wrap=True)
         column.addWidget(self._note)
@@ -267,8 +268,6 @@ class TechPage(QWidget):
         self._other.setRowCount(len(others))
         for row, entry in enumerate(others):
             _write(self._other, row, (*_facts(entry), entry.note))
-        for rows in (self._ranking, self._other):
-            rows.resizeRowsToContents()
         self._enable_researched()
 
 

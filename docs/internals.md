@@ -127,7 +127,15 @@ soon as a release with a higher number (`v1.3`) and that zip is published, and `
 
 A private repository needs a fine-grained token of the player's with *Contents: read*. It is kept in `update.key` in the settings
 folder, encrypted for the Windows account (DPAPI), and is not in `progress.json`, the log or bug reports. Never put a token in the
-code or the zip. In a public repository no token is needed.
+code or the zip. In a public repository, as it is now, no token is needed, and
+Settings only shows the box for one when GitHub asks for it.
+
+## Reports and ideas
+
+*Report or idea* at the top of the window (`feedback.py`, `ui/feedback_dialog.py`) opens GitHub's page for a new issue with the
+text filled in, and the player sends it there. The app sends nothing itself: that would take a token that may write to the
+repository. Windows cuts off addresses over about 2080 characters, so longer text goes to the clipboard. No label is set in the address,
+because GitHub answers "not found" to whoever may not set one.
 
 ## Bug reports
 

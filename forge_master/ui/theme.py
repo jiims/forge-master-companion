@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Mapping
+from typing import Iterable, Mapping
 
 from PySide6.QtCore import QByteArray, QSize, Qt
 from PySide6.QtGui import QColor, QFontDatabase, QIcon, QPainter, QPixmap
@@ -41,6 +41,7 @@ PATHS = {
     "play": '<path d="M8 5l11 7-11 7z"/>',
     "stop": '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
     "scan": '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/>',
+    "feedback": '<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM12 8v3.5M12 14h.01"/>',
     "refresh": '<path d="M19 12a7 7 0 1 1-2-5M19 4v4h-4"/>',
     "more": '<circle cx="5" cy="12" r="0.9"/><circle cx="12" cy="12" r="0.9"/><circle cx="19" cy="12" r="0.9"/>',
     "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4'
@@ -179,14 +180,22 @@ def look() -> Look:
     return _current
 
 
-def apply(name: str, window: QWidget) -> None:
-    """To the window and not the application: Qt then leaves the pages that do not show for later."""
+def use(name: str) -> None:
+    """From now on. ``dress`` then puts it on what is there, part by part."""
     global _current
     _current = LOOKS[name]
     if not QFontDatabase.families() or _current.font not in QFontDatabase.families():
         for file in sorted((HERE / "fonts").glob("*.ttf")):
             QFontDatabase.addApplicationFont(str(file))
-    window.setStyleSheet(stylesheet(_current))
+
+
+def dress(widget: QWidget, *pages: str) -> None:
+    """The current look for a part of the window, with the colours of the pages that it is or has.
+
+    Never for the whole window: Qt goes through every rule for every widget below at once, also for the
+    pages that do not show, and that takes long enough to notice.
+    """
+    widget.setStyleSheet(stylesheet(_current, pages))
 
 
 @lru_cache(maxsize=256)
@@ -226,7 +235,7 @@ def app_icon() -> QIcon:
 BASE = """
 * { outline: none; }
 QWidget { color: $text; font-family: '$font', 'Segoe UI', sans-serif; font-size: 14px; }
-QMainWindow, QDialog, QMessageBox, QWidget#ground { background: $ground; }
+QDialog, QMessageBox { background: $ground; }
 QLabel { background: transparent; }
 QLabel[role="title"] { font-size: 28px; font-weight: 800; }
 QLabel[role="heading"] { font-size: 17px; font-weight: 700; }
@@ -294,6 +303,10 @@ QComboBox:focus, QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus { border-
 QFrame[role="pill"] QComboBox { border-color: transparent; }
 QComboBox:disabled, QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: $faint; }
 QPlainTextEdit { background: transparent; border: none; color: $muted; }
+QPlainTextEdit[role="typed"] {
+    background: $field; color: $text; border: 2px solid $field; border-radius: 10px; padding: 6px;
+}
+QPlainTextEdit[role="typed"]:focus { border-color: $faint; }
 QTableWidget QSpinBox { margin: 2px 4px; padding: 1px 8px; }
 QComboBox::drop-down { border: none; width: 26px; }
 QComboBox::down-arrow { image: url("ICONS/down.svg"); width: 12px; height: 12px; }
@@ -348,7 +361,7 @@ def _fill(template: str, values: Mapping[str, str]) -> str:
     return template
 
 
-def stylesheet(look: Look) -> str:
+def stylesheet(look: Look, pages: Iterable[str]) -> str:
     shared = {
         "font": look.font, "ground": look.ground, "side": look.side, "card": look.card, "field": look.field,
         "hover": look.hover, "line": look.line, "text": look.text, "muted": look.muted, "faint": look.faint,
@@ -358,7 +371,8 @@ def stylesheet(look: Look) -> str:
         **{f"missions{n}": color for n, color in enumerate(look.missions)},
     }
     parts = [_fill(BASE, shared)]
-    for page, (accent, tint) in look.accents.items():
+    for page in pages:
+        accent, tint = look.accents[page]
         primary, on = look.primary or (accent, "#ffffff"), look.chosen or (accent, "#ffffff")
         own = {
             "at": f'QWidget[page="{page}"]', "on": on[0], "ontext": on[1], "tint": tint, "tinttext": accent,
@@ -372,7 +386,7 @@ def stylesheet(look: Look) -> str:
             own |= {"hero": accent, "herotext": "#ffffff", "herosoft": tint, "herobutton": "#ffffff",
                     "herobuttontext": accent, "herohover": tint, "herooff": _mix(accent, "#ffffff", 0.2)}
         parts.append(_fill(PAGE, shared | own))
-    for stat, color in look.stats.items():
+    for stat, color in look.stats.items() if "equip" in pages else ():
         parts.append(
             f'QWidget[page="equip"] QPushButton[stat="{stat}"]:checked {{ background: {color}; color: {INK}; }}'
         )

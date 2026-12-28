@@ -202,7 +202,7 @@ def test_only_the_button_that_can_be_used_is_shown(window) -> None:
 
 
 def test_every_icon_the_theme_uses_exists() -> None:
-    icons = re.findall(r'url\("([^"]+)"\)', "".join(map(theme.stylesheet, theme.LOOKS.values())))
+    icons = re.findall(r'url\("([^"]+)"\)', "".join(theme.stylesheet(look, look.accents) for look in theme.LOOKS.values()))
     assert icons and all(Path(icon).is_file() for icon in icons)
 
 
