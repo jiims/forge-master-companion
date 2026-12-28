@@ -56,6 +56,7 @@ step "main window" wine "$root/python/python.exe" verify_bundle.py window "${FOR
 # batch file, which quotes the way Explorer does, with a pipe as stdin for the final "pause".
 launch() {
     rm -f "$root/selftest.log"
+    # "call" of an .exe waits for it, but not for the app that it opens.
     printf '@echo off\r\ncd /d C:\\\r\ncall "%s\\%s" --selftest\r\n' "$(winepath -w "$root")" "$1" > run.bat
     echo | wine cmd /c run.bat 2>&1 | cat > launch.txt  # Wine breaks on a plain file
     cat launch.txt
@@ -67,6 +68,7 @@ launch() {
 }
 export -f launch; export root
 step "ForgeMaster.bat" bash -c 'launch ForgeMaster.bat ""'
+step "ForgeMaster.exe" bash -c 'launch ForgeMaster.exe ""'
 step "ForgeMaster (show errors).bat" \
     bash -c 'launch "ForgeMaster (show errors).bat" "ended with code 0"'
 timeout 30 wine "$root/platform-tools/adb.exe" kill-server >/dev/null 2>&1

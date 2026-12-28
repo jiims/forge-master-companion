@@ -94,7 +94,7 @@ from forge_master.paths import (
     application_directory,
     carry_over,
 )
-from forge_master.ui import rolls, theme
+from forge_master.ui import rolls, taskbar, theme
 from forge_master.ui.activity import ActivityList
 from forge_master.ui.advice_page import AdvicePage
 from forge_master.ui import notes, pictures
@@ -3015,11 +3015,8 @@ def leave_at_once() -> None:
 
 def run() -> int:
     if sys.platform == "win32":
-        import ctypes
-
         memory.spare_the_player_error_boxes()
-        # Otherwise the taskbar shows the icon of Python, which this runs on.
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("ForgeMaster.Helper")
+    taskbar.name_process()
     application = QApplication(sys.argv)
     application.setStyle("Fusion")
     lock = QLockFile(str(STORAGE_DIRECTORY / "running.lock"))
@@ -3037,6 +3034,7 @@ def run() -> int:
     if carried:
         window.greet_after_update()
     window.show()
+    taskbar.name_window(int(window.winId()), application_directory())
     if _watch.last:
         window.tell_of_crash(_watch.last)
     window.begin_updates(sys.argv[1:])

@@ -66,7 +66,7 @@ def main() -> None:
     for option in ("nupkg", "wheels", "licenses", "dest"):
         runtime.add_argument(f"--{option}", type=Path, required=True)
     app = commands.add_parser("app")
-    for option in ("runtime", "repo", "launcher", "out"):
+    for option in ("runtime", "repo", "launcher", "starter", "out"):
         app.add_argument(f"--{option}", type=Path, required=True)
     options = vars(parser.parse_args())
     {"runtime": build_runtime, "app": build_app}[options.pop("command")](**options)
@@ -196,7 +196,7 @@ def check_runtime(root: Path) -> None:
     print(f"Checked {len(binaries)} binaries: architecture and DLL imports are fine")
 
 
-def build_app(runtime: Path, repo: Path, launcher: Path, out: Path) -> None:
+def build_app(runtime: Path, repo: Path, launcher: Path, starter: Path, out: Path) -> None:
     target = out / NAME
     if target.exists() and not (target / "python/pythonw.exe").is_file():
         sys.exit(f"{target} exists and is not an earlier build; move it away first")
@@ -213,6 +213,7 @@ def build_app(runtime: Path, repo: Path, launcher: Path, out: Path) -> None:
     for path in launcher.iterdir():
         text = path.read_text("ascii").replace("\r\n", "\n").replace("\n", "\r\n")
         (staging / path.name).write_bytes(text.encode("ascii"))
+    shutil.copy2(starter, staging / starter.name)
     check_app_imports(staging)
 
     added = sorted(set(files_in(staging)) - built_in)

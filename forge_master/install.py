@@ -22,6 +22,8 @@ PATIENCE = 60.0
 PAUSE = 0.25
 # The app runs from the first, and its adb from the second. The launcher goes last.
 FIRST, LAST = ("python", "platform-tools", "forge_master"), ("ForgeMaster.bat",)
+# A virus scanner may not let go of this one, or take it away. ForgeMaster.bat does the same.
+SPARE, SPARE_PATIENCE = "ForgeMaster.exe", 10.0
 NO_WINDOW = 0x08000000
 
 
@@ -74,7 +76,7 @@ def put_in_place(application: Path, say: Callable[[str], object], patience: floa
     old.mkdir(exist_ok=True)
     there = {path.name for path in new.iterdir()}
     names = [name for name in FIRST if name in there]
-    names += sorted(there - {*FIRST, *LAST}) + [name for name in LAST if name in there]
+    names += sorted(there - {*FIRST, *LAST, SPARE}) + [name for name in LAST if name in there]
     undo: list[tuple[Path, Path]] = []
     until = time.monotonic() + patience
     try:
@@ -90,6 +92,26 @@ def put_in_place(application: Path, say: Callable[[str], object], patience: floa
         for source, target in reversed(undo):
             move(source, target, until, application)
         raise
+    if SPARE in there:
+        replace_spare(application, say, min(patience, SPARE_PATIENCE))
+
+
+def replace_spare(application: Path, say: Callable[[str], object], patience: float) -> None:
+    """The new version is in place and works without it, so a failure is only noted."""
+    current, new, old = application / SPARE, application / "update/new" / SPARE, application / "update/old" / SPARE
+    until = time.monotonic() + patience
+    try:
+        if current.exists():
+            move(current, old, until, application)
+        move(new, current, until, application)
+        say(f"replaced {SPARE}")
+    except OSError as error:
+        say(f"left out {SPARE}: {error}")
+        try:
+            if old.exists() and not current.exists():
+                old.rename(current)
+        except OSError:
+            pass
 
 
 def move(source: Path, target: Path, until: float, application: Path) -> None:

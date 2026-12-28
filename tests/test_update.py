@@ -24,7 +24,7 @@ KEY = "github_pat_" + "a1B2" * 10
 FILES = {
     "python/pythonw.exe": "python 9.3", "python/Lib/os.py": "", "python/Lib/site-packages/big.py": "big",
     "platform-tools/adb.exe": "adb 9.3", "forge_master/__init__.py": '__version__ = "9.3"\n',
-    "forge_master/__main__.py": "", "forge_master/install.py": "", "ForgeMaster.bat": "9.3", "NEW.txt": "new",
+    "forge_master/__main__.py": "", "forge_master/install.py": "", "ForgeMaster.bat": "9.3", "ForgeMaster.exe": "9.3", "NEW.txt": "new",
 }
 
 
@@ -148,6 +148,27 @@ def test_if_something_is_held_on_to_everything_goes_back(github, home, monkeypat
     with pytest.raises(OSError):
         install.put_in_place(home, said.append, patience=0.1)
     assert content(home) == before and "replaced python" in said
+
+
+@pytest.mark.parametrize("had_one", [False, True])
+@pytest.mark.parametrize("stuck", ["application", "new"])
+def test_the_exe_does_not_hold_up_an_update(github, home, monkeypatch, had_one, stuck) -> None:
+    if had_one:
+        (home / "ForgeMaster.exe").write_text("1.6")
+    get(home)
+    rename, said = Path.rename, []
+
+    def held(self, target):
+        if self == (home if stuck == "application" else home / "update/new") / "ForgeMaster.exe":
+            raise PermissionError(13, "in use")
+        return rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", held)
+    monkeypatch.setattr(install, "PAUSE", 0.01)
+    install.put_in_place(home, said.append, patience=0.1)
+    after = content(home)
+    assert after["ForgeMaster.bat"] == after["platform-tools/adb.exe"].removeprefix("adb ") == "9.3"
+    assert after.get("ForgeMaster.exe") == ("1.6" if had_one else "9.3" if stuck == "application" else None)
 
 
 def test_what_is_let_go_of_in_time_is_waited_for(github, home, monkeypatch) -> None:

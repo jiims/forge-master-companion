@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6 (28 December 2026)
+
+- **ForgeMaster.exe**, next to `ForgeMaster.bat`: a small program with the app's icon that opens it, without the black window that flashes by. The two do the same, so use whichever you like. Both need the folder they are in. If your antivirus program doesn't like the .exe, use the .bat.
+- **Pinning to the taskbar works.** Right-click the open app there and choose *Pin to taskbar*. The pin then opens ForgeMaster.exe.
+
 ## 1.5 (28 December 2026)
 
 - **An update log in Settings**, under *What's new*: what changed in this version, and in all the older ones with *Show older versions*. After an update, *What's new* at the top of the window goes straight to it.
