@@ -114,8 +114,8 @@ from forge_master.ui.timers_page import TimersPage
 from forge_master.ui.translations import Translator
 from forge_master.ui.updates import Updater
 from forge_master.ui.widgets import (
-    Column, Ground, NavDelegate, Switch, TileLayout, button, card, chip, clear, flow, label, row, scrolled, segment,
-    wheel_needs_focus,
+    Column, Ground, NavDelegate, Switch, TileLayout, button, card, chip, clear, flow, give_role, label, row, scrolled,
+    segment, wheel_needs_focus,
 )
 from forge_master.vision.card import CardReader, Stock, WornSkill
 from forge_master.vision.connection import ConnectionReader
@@ -906,7 +906,7 @@ class MainWindow(QMainWindow):
         """Shows on every page that a report was written, until it is waved away."""
         self._trouble, column = card(margin=14, spacing=6)
         self._trouble_text = label(wrap=True)
-        self._trouble_show, self._trouble_hide = button(), button()
+        self._trouble_show, self._trouble_hide = button(), button("away")
         self._trouble_show.clicked.connect(self._show_report_file)
         self._trouble_hide.clicked.connect(self._trouble.hide)
         line = row(self._trouble_text, self._trouble_show, self._trouble_hide, spacing=12)
@@ -921,7 +921,7 @@ class MainWindow(QMainWindow):
         self._update_bar, column = card(margin=14, spacing=6)
         self._update_text, self._update_news = label(wrap=True), button("link")
         self._update_go, self._update_hide = button(), button()
-        self._update_news.clicked.connect(self._open_release)
+        self._update_news.clicked.connect(self._show_news)
         self._update_go.clicked.connect(self._on_update)
         self._update_hide.clicked.connect(self._on_update_hidden)
         line = row(self._update_text, self._update_news, self._update_go, self._update_hide, spacing=12)
@@ -962,13 +962,14 @@ class MainWindow(QMainWindow):
         self._update_progress.setVisible(state == "fetching")
         self._update_progress.setValue(updater.percent)
         self._update_progress.setAccessibleName(self._update_text.text())
-        self._update_news.setVisible(shown and updater.can_install)
+        self._update_news.setVisible(shown and updater.can_install or self._just_updated)
         self._update_go.setVisible(shown and state != "fetching")
         self._update_news.setText(translate("update_news"))
         self._update_go.setText(translate(
             "update_page" if not updater.can_install else "update_restart" if state == "ready" else "update_now"
         ))
         self._update_hide.setVisible(state != "ready")
+        give_role(self._update_hide, "" if shown else "away")
         self._update_hide.setText(translate(
             "report_hide" if not shown else "update_cancel" if state == "fetching" else "update_later"
         ))
@@ -977,6 +978,19 @@ class MainWindow(QMainWindow):
     def _open_release(self) -> None:
         if self._updater.release is not None:
             QDesktopServices.openUrl(QUrl(self._updater.release.page))
+
+    @property
+    def _just_updated(self) -> bool:
+        return self._update_note == "update_was_done"
+
+    @Slot()
+    def _show_news(self) -> None:
+        """Of a version that is out: on its page. Of the one that has just been put in place: in Settings."""
+        if self._just_updated:
+            self._menu.setCurrentRow(PAGES.index("settings"))
+            self._settings_page.show_news()
+        else:
+            self._open_release()
 
     @Slot()
     def _on_update(self) -> None:
@@ -1223,10 +1237,7 @@ class MainWindow(QMainWindow):
             made.toggled.connect(self._show_progress)
             made.toggled.connect(self._on_wanted_changed)
             self._checkboxes[definition.id] = made
-        # In the dark look they are tiles in rows of equal width, in the light one a line of words.
-        self._stat_flow = flow(())
-        self._stat_grid = flow((), layout=TileLayout(STAT_TILES_IN_A_ROW))
-        rules.addWidget(self._stat_flow)
+        self._stat_grid = flow(self._checkboxes.values(), layout=TileLayout(STAT_TILES_IN_A_ROW))
         rules.addWidget(self._stat_grid)
         self._perfection_title = label("headline")
         self._perfection = QSlider(Qt.Orientation.Horizontal)
@@ -1328,15 +1339,6 @@ class MainWindow(QMainWindow):
         self._goals_words.setText(words)
         self._goals_title.setVisible(bool(shown))
         self._goals_words.setVisible(bool(shown))
-
-    def _arrange_stats(self) -> None:
-        dark = theme.look().dark
-        self._stat_flow.setVisible(not dark)
-        self._stat_grid.setVisible(dark)
-        for made in self._checkboxes.values():
-            self._stat_flow.layout().removeWidget(made)
-            self._stat_grid.layout().removeWidget(made)
-            (self._stat_grid if dark else self._stat_flow).layout().addWidget(made)
 
     def _build_rules_card(self) -> QWidget:
         holder, column = card(spacing=18)
@@ -1726,7 +1728,6 @@ class MainWindow(QMainWindow):
         self._activity_title.setText(translate("activity"))
         self._activity_empty.setText(translate("activity_empty"))
 
-        self._arrange_stats()
         self._update_requirements()
         self._render_statistics()
 
@@ -2789,19 +2790,15 @@ class MainWindow(QMainWindow):
         """What each substat has to roll at least, on its button."""
         perfection = float(self._perfection.value())
         self._perfection_label.setText(self._translate("perfection_value", value=perfection))
-        dark = theme.look().dark
         for definition in self._catalog:
             made = self._checkboxes[definition.id]
-            text = definition.display_name
-            if made.isChecked() and self._smart.isChecked():
-                text += f"\n{self._translate('stat_on')}" if dark else ""
-            elif made.isChecked():
-                least = self._translate("stat_from", value=definition.threshold(perfection))
-                text += f"\n{least}" if dark else f"  {definition.threshold(perfection):.3g}%+"
-            elif dark:
-                text += f"\n{self._translate('stat_off')}"
-            made.setText(text)
-        self._stat_flow.updateGeometry()
+            if not made.isChecked():
+                about = self._translate("stat_off")
+            elif self._smart.isChecked():
+                about = self._translate("stat_on")
+            else:
+                about = self._translate("stat_from", value=definition.threshold(perfection))
+            made.setText(f"{definition.display_name}\n{about}")
 
     def _selected_serial(self) -> str | None:
         return self._device_box.currentData()

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import QUrl, Signal, Slot
+from PySide6.QtCore import Qt, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QLineEdit, QSpinBox, QVBoxLayout, QWidget
 
@@ -12,6 +13,7 @@ from forge_master.domain.progress import (
     ALERTS, DISCORD, MEMORY_LEFT_RANGE, MEMORY_USED_RANGE, TEXT_SIZES, THEMES, WATCH_EVERY, Progress,
 )
 from forge_master.memory import GIGABYTE, Use
+from forge_master.news import NEWS
 from forge_master.ui.scan_pages import ScanBar
 from forge_master.ui.translations import Translator
 from forge_master.ui.updates import Updater
@@ -54,10 +56,11 @@ class SettingsPage(QWidget):
         layout = QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(16)
-        QVBoxLayout(self).addWidget(scrolled(content))
+        self._area = scrolled(content)
+        QVBoxLayout(self).addWidget(self._area)
 
         self._titles = {name: label("heading") for name in (
-            "look", "ease", "updates", "waiting", "memory", "alerts", "discord", "bugs", "explorer", "files",
+            "look", "ease", "updates", "news", "waiting", "memory", "alerts", "discord", "bugs", "explorer", "files",
         )}
         holder, column = card()
         self._looks = {name: button() for name in THEMES}
@@ -70,6 +73,8 @@ class SettingsPage(QWidget):
 
         layout.addWidget(self._build_ease())
         layout.addWidget(self._build_updates())
+        self._news = self._build_news()
+        layout.addWidget(self._news)
         layout.addWidget(self._build_waiting())
         layout.addWidget(self._build_memory())
 
@@ -205,6 +210,46 @@ class SettingsPage(QWidget):
         column.addLayout(line)
         self._updater.changed.connect(self.show_update)
         return holder
+
+    def _build_news(self) -> QWidget:
+        """What changed in this version, and in the ones before it when asked."""
+        holder, column = card()
+        column.addWidget(self._titles["news"])
+        self._older, older = QWidget(), QVBoxLayout()
+        older.setContentsMargins(0, 0, 0, 0)
+        older.setSpacing(14)
+        self._older.setLayout(older)
+        for news in NEWS:
+            words = QVBoxLayout()
+            words.setSpacing(4)
+            title = label("headline")
+            title.setText(f"{news.version}  ({news.date})")
+            words.addWidget(title)
+            for about, change in news.changes:
+                line = label(wrap=True)
+                line.setTextFormat(Qt.TextFormat.RichText)
+                line.setText(f"<b>{escape(about)}:</b> {escape(change)}")
+                words.addWidget(line)
+            (column if news is NEWS[0] else older).addLayout(words)
+        self._older.hide()
+        self._older_switch = button()
+        self._older_switch.clicked.connect(self._on_older)
+        column.addWidget(self._older)
+        column.addLayout(row(self._older_switch, None))
+        return holder
+
+    @Slot()
+    def _on_older(self) -> None:
+        self._older.setVisible(self._older.isHidden())
+        self._name_older()
+
+    def _name_older(self) -> None:
+        self._older_switch.setText(self._translate("news_older" if self._older.isHidden() else "news_less"))
+
+    def show_news(self) -> None:
+        """Scrolls to the update log."""
+        self._area.widget().layout().activate()
+        self._area.verticalScrollBar().setValue(self._news.y())
 
     def _build_waiting(self) -> QWidget:
         holder, column = card()
@@ -379,6 +424,7 @@ class SettingsPage(QWidget):
             made.setText(translate(f"discord_event_{name}"))
         self.show_update()
         self._update_look.setText(translate("update_look"))
+        self._name_older()
         self._find_updates.setText(translate("update_by_itself"))
         self._key_hint.setText(translate("update_key_hint"))
         self._key.setPlaceholderText(translate("update_key"))

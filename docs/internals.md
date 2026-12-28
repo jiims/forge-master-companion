@@ -121,10 +121,18 @@ a fixed width or height that holds words through `theme.make_room`. `tests/test_
 every size for words that are cut, and for fields without a name for screen readers. A label names the field beside it with
 `setBuddy`.
 
+## Light and dark
+
+Both looks use one font and one layout, so that nothing moves when the look changes. `test_nothing_moves_when_the_look_changes`
+goes through every page for it. The tiles of *My profile* and *Pets & mounts* are the exception: they are built anew.
+
 ## Updates
 
 `update.py` asks GitHub for the latest release and takes the asset that ends in `-windows.zip`. So a new version is out as
 soon as a release with a higher number (`v1.3`) and that zip is published, and `__version__` in the zip has to be the same number.
+
+`.github/workflows/release.yml` does that when a new `__version__` is merged into main: GitHub builds the zip and publishes it with the
+text of `packaging/release-notes.md`, which has to be about that version.
 
 1. The app downloads the zip to `update` in its own folder, compares the SHA-256 that GitHub gives, and unpacks it to `update/new`.
    A Python without packages goes to `update/run`, since Windows does not move a folder that a program runs from.
@@ -137,6 +145,8 @@ A private repository needs a fine-grained token of the player's with *Contents: 
 folder, encrypted for the Windows account (DPAPI), and is not in `progress.json`, the log or bug reports. Never put a token in the
 code or the zip. In a public repository, as it is now, no token is needed, and
 Settings only shows the box for one when GitHub asks for it.
+
+The update log in Settings comes from `news.py`. Every version needs an entry there and in `CHANGELOG.md`, with the same date; a test compares them.
 
 ## Reports and ideas
 

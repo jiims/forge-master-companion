@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5 (28 December 2026)
+
+- **An update log in Settings**, under *What's new*: what changed in this version, and in all the older ones with *Show older versions*. After an update, *What's new* at the top of the window goes straight to it.
+- **Nothing jumps any more when you switch between light and dark.** The two looks used different fonts, so words had other widths and lines broke in other places. Both now use the same one, and the substats on the Equip helper are the same tiles in both.
+- **Dismiss is light red**, in both looks.
+
 ## 1.4 (28 December 2026)
 
 - **A progress bar for updates.** While a new version downloads, a bar fills up on every page, with the percentage and how many MB are in.

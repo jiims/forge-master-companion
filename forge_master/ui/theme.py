@@ -98,6 +98,15 @@ class Look:
         share = min(max(value, 0.0), 100.0) / 50
         return _mix(self.poor, self.fair, share) if share < 1 else _mix(self.fair, self.good, share - 1)
 
+    @property
+    def away(self) -> tuple[str, str]:
+        """Ground and text of a button that waves something away: light red in both looks."""
+        pale, deep = self.tags["bad"]
+        if self.dark:
+            return deep, INK
+        ground = _mix(pale, deep, 0.12)
+        return ground, _reach(deep, ground, False, 7.0 if self.strong else 4.5)
+
     def tier(self, name: str) -> tuple[str, str]:
         return self.tiers.get(name, (self.field, self.text))
 
@@ -123,6 +132,8 @@ TIER_COLORS = {age.name: age.color for age in AGES} | {
     "Ultimate": "#FF5D5D", "Mythic": "#C46BFF",
 }
 INK = "#121316"
+FONT = "Figtree"
+"""Of both looks. With one each, every word had another width, and the page jumped when the look changed."""
 
 
 def _tier(color: str, dark: bool) -> tuple[str, str]:
@@ -138,7 +149,7 @@ def _tier(color: str, dark: bool) -> tuple[str, str]:
 
 
 LIGHT = Look(
-    "light", "Figtree", "#F1F4FA", "#FFFFFF", "#FFFFFF", "#EEF1F7", "#E1E6F1", "#E3E8F2",
+    "light", FONT, "#F1F4FA", "#FFFFFF", "#FFFFFF", "#EEF1F7", "#E1E6F1", "#E3E8F2",
     "#161B2B", "#5B6377", "#8A91A3", None, "#15803D", "#A16207", "#C2361F",
     {
         "equip": ("#2F5BEA", "#E4EAFF"), "advice": ("#BE123C", "#FFE4E8"),
@@ -154,7 +165,7 @@ LIGHT = Look(
     {name: _tier(color, False) for name, color in TIER_COLORS.items()},
 )
 DARK = Look(
-    "dark", "Manrope", "#121316", "#1A1C21", "#1A1C21", "#272A32", "#32363F", "#2B2E36",
+    "dark", FONT, "#121316", "#1A1C21", "#1A1C21", "#272A32", "#32363F", "#2B2E36",
     "#F4F4F6", "#A9ACB8", "#757986", "#FFD84D", "#5BE49B", "#FFD84D", "#FF8A8A",
     {
         "equip": ("#8FB8FF", "#24304A"), "advice": ("#FF8FA3", "#45232B"),
@@ -341,6 +352,8 @@ QToolButton:focus { padding: 7px 9px; }
 QToolButton::menu-indicator { image: none; }
 QFrame[role="pill"] QToolButton, QToolButton[role="bare"] { background: $card; }
 QFrame[role="pill"] QToolButton:hover:enabled, QToolButton[role="bare"]:hover:enabled { background: $hover; }
+QPushButton[role="away"] { background: $away; color: $awaytext; }
+QPushButton[role="away"]:hover:enabled { background: $awayhover; }
 QPushButton[role="link"] { background: transparent; color: $muted; padding: 8px 4px; text-align: left; }
 QPushButton[role="link"]:hover { color: $text; background: transparent; }
 QPushButton[role="chip"] { background: $field; color: $chip; padding: 9px 14px; }
@@ -456,6 +469,7 @@ def stylesheet(look: Look, pages: Iterable[str]) -> str:
         "fair": look.warning or look.fair, "good": look.good, "chip": look.muted if look.dark else "#3B4256",
         "stat": look.field if not look.dark else "#24272E",
         "segment": look.text if look.dark else look.card, "segmenttext": INK if look.dark else look.text,
+        "away": look.away[0], "awaytext": look.away[1], "awayhover": _mix(*look.away, 0.12),
         **{f"missions{n}": color for n, color in enumerate(look.missions)},
     }
     parts = [_fill(BASE + STRONG if look.strong else BASE, shared)]
