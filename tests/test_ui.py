@@ -263,7 +263,7 @@ class MissionPhone:
     def tap_and_capture(self, x, y, settle=0.0):
         self.taps.append((self.now, x, y))
         after = {"mission_icon": "rally_join", "rally_join": "rally_leave", "rally_done": "list_pets"}
-        if (x, y) != (674, 34) and (x, y) != (674, 35):
+        if not (abs(x - 674) < 4 and abs(y - 34) < 4):  # Collect All
             self.now = after[self.now]
         return self.screenshot()
 
