@@ -59,6 +59,14 @@ def button(role: str = "") -> QPushButton:
     return made
 
 
+def give_role(widget: QWidget, role: str) -> None:
+    """Another role for one that has been drawn already."""
+    if widget.property("role") != role:
+        widget.setProperty("role", role)
+        widget.style().unpolish(widget)
+        widget.style().polish(widget)
+
+
 def chip(role: str = "chip") -> QPushButton:
     """A button that stays pressed."""
     made = button(role)

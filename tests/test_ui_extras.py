@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import re
 import time
+from pathlib import Path
 
 import pytest
 
+from forge_master import __version__
 from forge_master.bot.build_scanner import BuildScanned
 from forge_master.bot.runner import BotEvent, EventLevel
 from forge_master.domain.decision import Decision, RejectionReason, Verdict
@@ -13,6 +16,7 @@ from forge_master.domain.item import Item, Substat
 from forge_master.domain.progress import Progress
 from forge_master.domain.timers import Timer
 from forge_master.game.skills import Skill
+from forge_master.news import NEWS
 from forge_master.ui import app as app_module, theme
 
 GUN = Item("[Interstellar] Ray Gun", (Substat("lifesteal", 17.9),), damage=2e6)
@@ -45,9 +49,9 @@ def test_the_look_changes_everywhere_and_is_remembered(window, tmp_path) -> None
     assert not theme.look().dark
     stat = window._checkboxes["lifesteal"]
     stat.setChecked(True)
-    assert "\n" not in stat.text()
+    words = stat.text()
     window._look_button.click()
-    assert theme.look().dark and "\n" in stat.text()
+    assert theme.look().dark and stat.text() == words
     for page in range(len(app_module.PAGES)):
         window._pages.setCurrentIndex(page)
     window._store_profile()
@@ -163,3 +167,68 @@ def test_the_look_button_is_quick_and_keeps_the_webhook(window) -> None:
     page = window._settings_page
     assert window._progress.webhook == window._alerts.webhook == address
     assert page.discord == {"egg"} and page.alerts == {"trouble"}
+
+
+@pytest.mark.parametrize("page", app_module.PAGES)
+def test_nothing_moves_when_the_look_changes(window, page) -> None:
+    def places() -> dict[int, tuple[int, ...]]:
+        app_module.QApplication.processEvents()
+        return {
+            id(made): (*made.mapTo(window, made.rect().topLeft()).toTuple(), *made.size().toTuple())
+            for part in (window._pages.currentWidget(), *window._shell)
+            for made in part.findChildren(app_module.QWidget) if made.isVisible()
+        }
+
+    window._checkboxes["lifesteal"].setChecked(True)
+    window.show()
+    window._menu.setCurrentRow(app_module.PAGES.index(page))
+    before = places()
+    window._look_button.click()
+    after = places()
+    assert before and not [key for key in before.keys() & after.keys() if before[key] != after[key]]
+
+
+def test_the_update_log_starts_with_this_version_and_opens_the_older_ones(window) -> None:
+    page = window._settings_page
+    assert NEWS[0].version == __version__
+    changelog = (Path(__file__).parents[1] / "CHANGELOG.md").read_text("utf-8")
+    assert re.findall(r"^## (.+)$", changelog, re.M) == [f"{news.version} ({news.date})" for news in NEWS]
+    assert page._older.isHidden() and page._older_switch.text() == "Show older versions"
+    page._older_switch.click()
+    assert not page._older.isHidden() and page._older_switch.text() == "Hide older versions"
+    page._older_switch.click()
+    assert page._older.isHidden()
+
+
+def test_after_an_update_the_log_is_one_press_away(window, monkeypatch) -> None:
+    monkeypatch.setattr(app_module.QTimer, "singleShot", lambda *_: None)
+    window.show()
+    window.begin_updates([app_module.update.NOT_UPDATED])
+    assert window._update_news.isHidden()
+    window.begin_updates([app_module.update.UPDATED])
+    assert not window._update_news.isHidden()
+    window._update_news.click()
+    app_module.QApplication.processEvents()
+    page = window._settings_page
+    assert window._pages.currentWidget() is page
+    top = page._news.mapTo(page._area.viewport(), page._news.rect().topLeft()).y()
+    assert 0 <= top < 40
+
+
+@pytest.mark.parametrize("name", ["light", "dark"])
+@pytest.mark.parametrize("strong", [False, True])
+@pytest.mark.parametrize("safe", [False, True])
+def test_dismiss_is_light_red_and_can_be_read(name, strong, safe) -> None:
+    ground, text = theme.use(name, strong=strong, safe=safe).away
+    red, green, blue, _ = theme.QColor(ground).getRgb()
+    theme.use("light")
+    assert red > 230 and red > green + 20 and red > blue + 20
+    assert theme.contrast(ground, text) >= (7 if strong else 4.5)
+
+
+def test_only_dismiss_is_red_not_later(window, monkeypatch) -> None:
+    monkeypatch.setattr(app_module.QTimer, "singleShot", lambda *_: None)
+    window.begin_updates([app_module.update.UPDATED])
+    assert window._trouble_hide.property("role") == window._update_hide.property("role") == "away"
+    window._updater._become("found", app_module.update.Release("9.3", "", "", 1, ""))
+    assert window._update_hide.text() == "Later" and window._update_hide.property("role") == ""

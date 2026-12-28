@@ -121,6 +121,11 @@ a fixed width or height that holds words through `theme.make_room`. `tests/test_
 every size for words that are cut, and for fields without a name for screen readers. A label names the field beside it with
 `setBuddy`.
 
+## Light and dark
+
+Both looks use one font and one layout, so that nothing moves when the look changes. `test_nothing_moves_when_the_look_changes`
+goes through every page for it. The tiles of *My profile* and *Pets & mounts* are the exception: they are built anew.
+
 ## Updates
 
 `update.py` asks GitHub for the latest release and takes the asset that ends in `-windows.zip`. So a new version is out as
@@ -137,6 +142,8 @@ A private repository needs a fine-grained token of the player's with *Contents: 
 folder, encrypted for the Windows account (DPAPI), and is not in `progress.json`, the log or bug reports. Never put a token in the
 code or the zip. In a public repository, as it is now, no token is needed, and
 Settings only shows the box for one when GitHub asks for it.
+
+The update log in Settings comes from `news.py`. Every version needs an entry there and in `CHANGELOG.md`, with the same date; a test compares them.
 
 ## Reports and ideas
 
