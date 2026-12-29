@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge Master Companion: helper app for Forge Master: Idle RPG</title>
+<meta name="description" content="Windows helper app for the mobile game Forge Master: Idle RPG. Auto forge and auto equip, a best build finder, gear scores, real drop rates and timers.">
+<link rel="canonical" href="https://jiims.github.io/forge-master-companion/">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#121317" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f1f4fb" media="(prefers-color-scheme: light)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Forge Master Companion">
+<meta property="og:title" content="Forge Master Companion">
+<meta property="og:description" content="A Windows helper app for the mobile game Forge Master: Idle RPG. Auto forge, best build finder, drop rates and timers.">
+<meta property="og:url" content="https://jiims.github.io/forge-master-companion/">
+<meta property="og:image" content="https://jiims.github.io/forge-master-companion/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Forge Master Companion, with the My profile page of the app">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "Forge Master Companion",
+      "url": "https://jiims.github.io/forge-master-companion/"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Forge Master Companion",
+      "alternateName": "Forge Master Helper",
+      "description": "A Windows helper app for the mobile game Forge Master: Idle RPG. It reads the screen, scores gear, finds the best build and can do the forging.",
+      "url": "https://jiims.github.io/forge-master-companion/",
+      "image": "https://jiims.github.io/forge-master-companion/share.png",
+      "downloadUrl": "https://github.com/jiims/forge-master-companion/releases/latest",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Windows 10, Windows 11",
+      "inLanguage": "en",
+      "author": { "@type": "Person", "name": "Jim", "url": "https://github.com/jiims" },
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" }
+    }
+  ]
+}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar wrap">
+  <a class="brand" href="./"><img src="icon.svg" width="36" height="36" alt="">Forge Master Companion</a>
+  <nav aria-label="Main">
+    <a href="#features">Features</a>
+    <a href="#setup">Setup</a>
+    <a href="#questions">Questions</a>
+    <a href="https://github.com/jiims/forge-master-companion">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="hero-text">
+    <h1>The companion app for Forge Master</h1>
+    <p class="lead">It reads your game's screen, tells you which gear is worth keeping, and can do the forging for you.</p>
+    <p class="actions">
+      <a class="button" data-download href="https://github.com/jiims/forge-master-companion/releases/latest">Download for Windows</a>
+      <a class="button quiet" href="#setup">How to set it up</a>
+    </p>
+  </div>
+  <picture>
+    <source media="(max-width: 899px)" srcset="img/my-profile-phone.webp" width="860" height="816">
+    <img src="img/my-profile.webp" srcset="img/my-profile-1200.webp 1200w, img/my-profile.webp 2100w" sizes="1150px" width="2100" height="1350" fetchpriority="high" alt="The My profile page of the app: every worn item, pet and mount on a coloured tile, with a percentage for how well it fits the build">
+  </picture>
+</section>
+
+<section class="wrap intro">
+  <p>Forge Master Companion is a free Windows app for the mobile game <strong>Forge Master: Idle RPG</strong> by Lessmore, the one where you start in the Stone Age and forge your way up.</p>
+  <p>I made it because I was too tired to keep watch of the game when rolling for stats. So now it does the watching.</p>
+</section>
+
+<section class="wrap" aria-labelledby="risk">
+  <div class="risk">
+    <h2 id="risk">Before you download: you can lose your account</h2>
+    <p>Lessmore's <a href="https://lessmore.games/terms-of-service/">terms of service</a> rule out bots and unauthorised third-party software, and say accounts can be suspended or deleted for it. This app taps the screen for you. Don't use it on an account you couldn't stand to lose.</p>
+    <p>Selling can't be undone either. The app sells everything it doesn't equip, so check your settings before you let it run.</p>
+  </div>
+</section>
+
+<section class="wrap" id="features">
+  <h2>What it does</h2>
+  <div class="tiles">
+    <article class="tile aqua side">
+      <div>
+        <h3>Auto forge and auto equip</h3>
+        <p>It opens the pile, compares each item with what you're wearing, equips the better one and sells the rest.</p>
+        <p>Rather press the buttons yourself? In <em>Only advise</em> it judges the items you open and leaves the choice to you.</p>
+      </div>
+      <img src="img/activity.webp" width="450" height="562" loading="lazy" alt="The activity list: a Ray Gun was equipped, a Kuiper Necklace was sold and a Corset was equipped, each with the reason">
+    </article>
+    <article class="tile coral">
+      <h3>Finds your best build</h3>
+      <p>It reads your gear, pets, mount and stats, then simulates main quest battles to find which roll to replace first, and whether to go ranged or melee.</p>
+      <picture>
+        <source media="(max-width: 640px)" srcset="img/swaps-phone.webp" width="618" height="386">
+        <img src="img/swaps.webp" width="778" height="386" loading="lazy" alt="The Best build page: five parts to replace first, starting with Critical Damage for Health Regen on the helmet, worth 7%">
+      </picture>
+    </article>
+    <article class="tile yellow">
+      <h3>Runs the daily stuff</h3>
+      <p>It joins missions while it's open. One button goes through the offline reward, eggs, research, the forge upgrade, dungeons and league challenges.</p>
+      <p><strong>It never presses a button with a gem price.</strong></p>
+    </article>
+    <article class="tile purple">
+      <h3>Tracks your real drop rates</h3>
+      <p>Your own drop rates next to the official forge odds, so you can see whether you're unlucky or it only feels that way.</p>
+      <picture>
+        <source media="(max-width: 640px)" srcset="img/drop-rates-phone.webp" width="512" height="281">
+        <img src="img/drop-rates.webp" width="1168" height="281" loading="lazy" alt="A table with the drops per age: Space at 31.9% against odds of 32%, Interstellar at 2.09% against 2%, Multiverse at 0.243% against 0.25%">
+      </picture>
+    </article>
+  </div>
+</section>
+
+<section class="wrap progress">
+  <h2>See how far you've come</h2>
+  <p class="under">Power, main quest, damage and health over time, with every upgrade beside them. There are also timers for eggs and research, with Windows or Discord notifications.</p>
+  <picture>
+    <source media="(max-width: 640px)" srcset="img/progress-phone.webp" width="561" height="500">
+    <img src="img/progress.webp" width="1400" height="900" loading="lazy" alt="The Progress page: four rising lines for power, main quest, damage and health, and a list of upgrades">
+  </picture>
+  <p class="note">The account in these pictures is made up.</p>
+</section>
+
+<section class="wrap decide">
+  <div>
+    <h2>How it picks an item</h2>
+    <p class="under">Rarity goes first, unless you switch that off. An item of a higher age replaces a lower one, never the other way round. Between two items of the same age, you choose who wins.</p>
+  </div>
+  <dl>
+    <dt>Smart</dt>
+    <dd>Adds up the rolls of the substats you ticked. The higher total wins. Set a target for a substat, and once you reach it, more of it counts for nothing.</dd>
+    <dt>Minimum perfection</dt>
+    <dd>Ticked substats have to roll at least as high as your slider says, and the item still has to beat yours.</dd>
+    <dt>Best for my build</dt>
+    <dd>Estimates what the swap does to your damage and survival, and turns down gains under 3%.</dd>
+  </dl>
+</section>
+
+<section class="wrap" id="setup">
+  <h2>Setting it up</h2>
+  <p class="under">You need 64-bit Windows 10 (1809 or later) or Windows 11. Python and adb are included.</p>
+  <ol class="steps">
+    <li><h3>Get an Android emulator</h3><p><a href="https://www.bluestacks.com/apps/strategy/forge-master-on-pc.html">BlueStacks</a> works. Set its screen to portrait, 1080x1920. A phone on a USB cable should work too.</p></li>
+    <li><h3>Install the game in it</h3><p>Get Forge Master: Idle RPG from the Play Store, sign in, and set the game to English.</p></li>
+    <li><h3>Turn on adb</h3><p>In BlueStacks it's <a href="https://support.bluestacks.com/hc/en-us/articles/23925869130381-How-to-enable-Android-Debug-Bridge-on-BlueStacks-5">Android Debug Bridge</a>, under Settings, Advanced. It lets the app see the screen and tap.</p></li>
+    <li><h3>Download and extract the app</h3><p>Put it in a normal folder such as Documents and open <code>ForgeMaster.exe</code>. Windows may warn you, because it isn't signed: <em>More info</em>, then <em>Run anyway</em>.</p></li>
+    <li><h3>Connect</h3><p>Press the round arrow at the top. In the game's Auto Forge window, tick <em>Continue forging when target equipment is found</em>.</p></li>
+    <li><h3>Start with Only advise</h3><p>Open a few items yourself and check that the app reads them correctly. Then go to the game's main screen and press <em>Start</em>.</p></li>
+  </ol>
+</section>
+
+<section class="wrap ask" id="questions">
+  <h2>Questions</h2>
+  <div>
+    <details><summary>Is this the same as Forge Master Helper?</summary><p>Yes. The app was called Forge Master Helper before version 1.8. It isn't the same as the ForgeMaster Helper website by 1vcian, which is a calculator and wiki.</p></details>
+    <details><summary>Does it work on a phone?</summary><p>The app runs on a Windows PC, not on the phone. The game can run in an emulator on that PC, or on an Android phone connected with a USB cable. It has mostly been used with an emulator.</p></details>
+    <details><summary>Does it change the game's files?</summary><p>No. It takes screenshots, reads the numbers on them and taps the same buttons you would. It doesn't touch the game's files, memory or network traffic. The game's terms still don't allow it.</p></details>
+    <details><summary>Does it send my data anywhere?</summary><p>Your settings and scans stay on your PC. The app asks GitHub whether there's a new version, which you can switch off. It only sends Discord messages if you give it a webhook address.</p></details>
+    <details><summary>How accurate is the build advice?</summary><p>It's an estimate. The battle engine is a community rebuild, not the game's own code.</p></details>
+    <details><summary>How do I update it?</summary><p>From version 1.2 it updates itself: press <em>Update now</em> when the bar at the top says there's a new version.</p></details>
+    <details><summary>Something doesn't work. Where do I say so?</summary><p>Press <em>Report or idea</em> at the top of the app, or <a href="https://github.com/jiims/forge-master-companion/issues/new">write it on GitHub</a>. Look through any screenshots before you attach them, because reports are public.</p></details>
+  </div>
+</section>
+
+<section class="wrap last">
+  <img src="icon.svg" width="96" height="96" alt="" loading="lazy">
+  <h2>Let it watch the forge</h2>
+  <p><a class="button" data-download href="https://github.com/jiims/forge-master-companion/releases/latest">Download for Windows</a></p>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>Made by <a href="https://github.com/jiims">Jim</a>. It started from the code of <a href="https://github.com/KarahanKARA/forge-master-auto-equip">forge-master-auto-equip</a> by KarahanKARA, and uses formulas, game data and the battle engine of the <a href="https://github.com/1vcian/fm">Forge Master Calculator &amp; Wiki</a> by 1vcian.</p>
+  <p>Forge Master Companion is an unofficial fan project and has nothing to do with Lessmore. Forge Master, its artwork and its data belong to their owners.</p>
+  <p><a href="https://github.com/jiims/forge-master-companion/blob/main/CHANGELOG.md">What changed in each version</a></p>
+</footer>
+<script src="download.js" defer></script>
+</body>
+</html>
