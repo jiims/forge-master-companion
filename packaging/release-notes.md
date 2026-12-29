@@ -3,6 +3,9 @@ Forge Master Helper is now called **Forge Master Companion**. It is still the sa
 
 ## What's new
 - **New name** in the window, on Discord and in the name of the download. `ForgeMaster.exe`, your settings and your scans stay as they are.
+- **New icon:** a white anvil with sparks on orange, instead of the blue shield. If a pin on your taskbar keeps the old icon, unpin the app and pin it again.
+
+Version 1.7 never came out by itself: its new icon is part of this one.
 
 ## How to update
 - **From v1.2 or later:** go to **Settings > Updates**, press **Look now**, then **Update now**.

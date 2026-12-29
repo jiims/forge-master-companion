@@ -10,7 +10,7 @@
 
 </div>
 
-Forge Master Companion is for [Forge Master: Idle RPG](https://apps.apple.com/app/id6746636289) by Lessmore, the one where you start in the Stone Age and forge your way up. Until version 1.7 the app was called Forge Master Helper.
+Forge Master Companion is for [Forge Master: Idle RPG](https://apps.apple.com/app/id6746636289) by Lessmore, the one where you start in the Stone Age and forge your way up. Before version 1.8 the app was called Forge Master Helper.
 
 I made it because I was too tired to keep watch of the game when rolling for stats. So now it does the watching.
 
