@@ -69,7 +69,7 @@ def post(address: str, notes: Sequence[Note]) -> None:
     if not is_address(address):
         raise DiscordError("discord_bad_address")
     message = {
-        "username": "Forge Helper",
+        "username": "Forge Companion",
         "embeds": [note.to_dict() for note in notes],
         "allowed_mentions": {"parse": []},
     }

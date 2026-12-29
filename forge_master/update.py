@@ -28,12 +28,13 @@ from forge_master import __version__
 from forge_master.domain.files import write_whole
 
 REPOSITORY = "jiims/forge-master-helper"
+"""If it gets another name, GitHub passes this one on, as long as no new repository takes it."""
 API = "https://api.github.com"
 PAGE = f"https://github.com/{REPOSITORY}/releases/latest"
 # https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
 KEY_PAGE = (
     "https://github.com/settings/personal-access-tokens/new"
-    "?name=Forge%20Master%20Helper%20updates&expires_in=366&contents=read"
+    "?name=Forge%20Master%20Companion%20updates&expires_in=366&contents=read"
 )
 PACKAGE = "-windows.zip"
 ROOT = "ForgeMaster"
@@ -113,7 +114,7 @@ def latest(key: str = "") -> Release | None:
 def _ask(address: str, key: str, accept: str) -> Any:
     import requests  # as in discord.py
 
-    headers = {"Accept": accept, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ForgeMasterHelper"}
+    headers = {"Accept": accept, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ForgeMasterCompanion"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
     try:

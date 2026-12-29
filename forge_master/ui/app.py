@@ -772,7 +772,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(16, 24, 16, 18)
         layout.setSpacing(12)
         self._brand = label("brand")
-        self._brand.setText("Forge Helper")
+        self._brand.setText("Forge Companion")
         self._brand.setContentsMargins(10, 0, 0, 4)
         layout.addWidget(self._brand)
         self._menu = QListWidget()

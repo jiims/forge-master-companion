@@ -15,6 +15,9 @@ class News:
 
 
 NEWS = (
+    News("1.8", "29 December 2026", (
+        ("New name", "Forge Master Helper is now Forge Master Companion. Your settings and scans stay."),
+    )),
     News("1.7", "29 December 2026", (
         ("New icon", "a white anvil with sparks on bright orange, instead of the blue shield."),
     )),

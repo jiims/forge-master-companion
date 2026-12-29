@@ -1,6 +1,6 @@
-# Forge Master Helper
+# Forge Master Companion
 
-One window for forging in Forge Master. It reads your screen over adb and taps the buttons you
+One window for forging in Forge Master: Idle RPG. It reads your screen over adb and taps the buttons you
 would; it does not touch the game's files, memory or network traffic.
 
 | Page | What it does |

@@ -75,7 +75,7 @@ class GitHub:
 
     def release(self):
         digest = self.digest or f"sha256:{hashlib.sha256(self.data).hexdigest()}"
-        asset = {"name": "ForgeMasterHelper-v9.3-windows.zip", "url": f"{self.address}/asset",
+        asset = {"name": "ForgeMasterCompanion-v9.3-windows.zip", "url": f"{self.address}/asset",
                  "size": len(self.data), "digest": digest}
         return {"tag_name": self.tag, "html_url": "https://github.com/page",
                 "assets": [{"name": "notes.txt", "digest": None}, asset]}

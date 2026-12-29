@@ -37,7 +37,7 @@ class SessionLog:
                 path.replace(self.before)
         except OSError:
             pass
-        self.write(f"Forge Helper {__version__} opened, {datetime.now():%Y-%m-%d}")
+        self.write(f"Forge Companion {__version__} opened, {datetime.now():%Y-%m-%d}")
 
     def write(self, line: str) -> None:
         line = clean(line.replace("\n", " / "))
