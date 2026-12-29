@@ -1,4 +1,4 @@
-"""Draws packaging/starter/ForgeMaster.ico, the icon of ForgeMaster.exe, from the one of the window.
+"""Draws packaging/starter/ForgeMaster.ico, the icon of ForgeMaster.exe, from the one of the window (forge_master/ui/icons/app.svg).
 
     python tools/make_icon.py                       (needs Pillow)
 """

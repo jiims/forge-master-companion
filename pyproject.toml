@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "forge-master-helper"
-version = "1.6.0"
+version = "1.7.0"
 description = "All-in-one helper for Forge Master, over adb"
 requires-python = ">=3.11"
 dependencies = [
