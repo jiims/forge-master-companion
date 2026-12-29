@@ -15,6 +15,9 @@ class News:
 
 
 NEWS = (
+    News("1.7", "29 December 2026", (
+        ("New icon", "a white anvil with sparks on bright orange, instead of the blue shield."),
+    )),
     News("1.6", "28 December 2026", (
         ("ForgeMaster.exe", "opens the app with its own icon. ForgeMaster.bat is still there and does the same."),
         ("Taskbar", "right-click the app there to pin it, and the pin opens it again."),

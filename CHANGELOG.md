@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7 (29 December 2026)
+
+- **A new, brighter icon**: a white anvil with sparks on orange, instead of the blue shield. It is on ForgeMaster.exe, the window and the taskbar. If a pin on your taskbar keeps the old one, unpin the app and pin it again.
+
 ## 1.6 (28 December 2026)
 
 - **ForgeMaster.exe**, next to `ForgeMaster.bat`: a small program with the app's icon that opens it, without the black window that flashes by. The two do the same, so use whichever you like. Both need the folder they are in. If your antivirus program doesn't like the .exe, use the .bat.

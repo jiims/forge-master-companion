@@ -305,16 +305,11 @@ def app_icon() -> QIcon:
 
 
 def app_picture(size: int) -> QPixmap:
-    """The shield of the first page, on its colour."""
+    """The anvil with sparks."""
     made = QPixmap(size, size)
     made.fill(Qt.GlobalColor.transparent)
     painter = QPainter(made)
-    painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
-    painter.scale(size / 128, size / 128)
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(QColor(LIGHT.accents["equip"][0]))
-    painter.drawRoundedRect(0, 0, 128, 128, 32, 32)
-    painter.drawPixmap(20, 20, 88, 88, pixmap("equip", "#ffffff", 44, 2.2))
+    QSvgRenderer(f"{ICONS}/app.svg").render(painter)
     painter.end()
     return made
 
