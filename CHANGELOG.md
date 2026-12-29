@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8 (29 December 2026)
+
+- **A new name: Forge Master Companion.** It was Forge Master Helper until now. The window, the messages on Discord and the download have the new name. `ForgeMaster.exe`, your settings, your scans and a pin on your taskbar stay as they are, and the app updates itself as before.
+
 ## 1.7 (29 December 2026)
 
 - **A new, brighter icon**: a white anvil with sparks on orange, instead of the blue shield. It is on ForgeMaster.exe, the window and the taskbar. If a pin on your taskbar keeps the old one, unpin the app and pin it again.

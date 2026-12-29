@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "forge-master-helper"
-version = "1.7.0"
-description = "All-in-one helper for Forge Master, over adb"
+name = "forge-master-companion"
+version = "1.8.0"
+description = "Windows companion app for the mobile game Forge Master: Idle RPG, over adb"
 requires-python = ">=3.11"
 dependencies = [
     "PySide6>=6.8.1",

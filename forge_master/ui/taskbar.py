@@ -11,8 +11,9 @@ import sys
 from pathlib import Path
 
 APP_ID = "ForgeMaster.Helper"
+"""From before the app was renamed. Another one would cut the pins loose that players have."""
 STARTER = "ForgeMaster.exe"
-NAME = "Forge Master Helper"
+NAME = "Forge Master Companion"
 """Of the pin. Without the version, since a pin outlives it."""
 
 

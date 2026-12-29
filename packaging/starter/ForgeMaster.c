@@ -9,7 +9,7 @@ static wchar_t folder[ROOM], file[ROOM], command[ROOM], text[1024];
 
 static int fail(const wchar_t *what)
 {
-    MessageBoxW(NULL, what, L"Forge Master Helper", MB_ICONERROR | MB_SETFOREGROUND);
+    MessageBoxW(NULL, what, L"Forge Master Companion", MB_ICONERROR | MB_SETFOREGROUND);
     return 1;
 }
 

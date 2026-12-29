@@ -47,8 +47,8 @@ jobs:
           sudo apt-get install -yq --no-install-recommends gcc-mingw-w64-x86-64-win32
           grep -qF "For version $VERSION." packaging/release-notes.md || { echo "packaging/release-notes.md is not about $VERSION"; exit 1; }
           packaging/build_portable.sh "$RUNNER_TEMP/build"
-          zip="$RUNNER_TEMP/ForgeMasterHelper-v$VERSION-windows.zip"
+          zip="$RUNNER_TEMP/ForgeMasterCompanion-v$VERSION-windows.zip"
           mv "$RUNNER_TEMP/build/ForgeMaster-windows-x64.zip" "$zip"
           sed 1d packaging/release-notes.md > "$RUNNER_TEMP/notes.md"
-          gh release create "v$VERSION" "$zip" --target "$GITHUB_SHA" --title "Forge Master Helper v$VERSION" \
+          gh release create "v$VERSION" "$zip" --target "$GITHUB_SHA" --title "Forge Master Companion v$VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" --latest

@@ -22,7 +22,7 @@ LONGEST = 2000
 def text(words: str) -> str:
     """With what is needed to look into it. Nothing in it says who the player is."""
     system = f"{platform.system()} {platform.release()}".strip()
-    return f"{clean(words.strip())}\n\n---\nForge Master Helper {__version__}, {system}".lstrip()
+    return f"{clean(words.strip())}\n\n---\nForge Master Companion {__version__}, {system}".lstrip()
 
 
 def page(kind: str, title: str, words: str) -> str:

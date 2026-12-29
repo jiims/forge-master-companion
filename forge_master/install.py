@@ -48,7 +48,7 @@ def main() -> int:
             [str(application / "python/pythonw.exe"), "-m", "forge_master", flag], cwd=application, close_fds=True,
         )
     except OSError as error:
-        tell(f"Forge Master Helper could not be opened again: {error}\n\nIts folder is {application}")
+        tell(f"Forge Master Companion could not be opened again: {error}\n\nIts folder is {application}")
         return 1
     return 0
 
@@ -142,7 +142,7 @@ def tell(text: str) -> None:
     if sys.platform == "win32":
         import ctypes
 
-        ctypes.windll.user32.MessageBoxW(None, text, "Forge Master Helper", 0x10)
+        ctypes.windll.user32.MessageBoxW(None, text, "Forge Master Companion", 0x10)
 
 
 if __name__ == "__main__":

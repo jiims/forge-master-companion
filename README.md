@@ -1,16 +1,18 @@
 <div align="center">
 
-# Forge Master Helper
+# Forge Master Companion
 
-**A Windows companion for the mobile game Forge Master. It reads your screen, tells you which gear is worth keeping, and can do the forging for you.**
+**A Windows app for the mobile game Forge Master: Idle RPG. It reads your screen, tells you which gear is worth keeping, and can do the forging for you.**
 
 [Download for Windows](../../releases/latest) · [Report a bug or an idea](../../issues/new) · [How it decides](#how-it-decides)
 
-![My profile page: every worn item, pet and mount with a score for how well it fits the build](docs/my-profile.png)
+![Forge Master Companion, My profile page: every worn item, pet and mount with a score for how well it fits the build](docs/my-profile.png)
 
 </div>
 
-I made this app because I was too tired to keep watch of the game when rolling for stats. So now it does the watching.
+Forge Master Companion is for [Forge Master: Idle RPG](https://apps.apple.com/app/id6746636289) by Lessmore, the one where you start in the Stone Age and forge your way up. Before version 1.8 the app was called Forge Master Helper.
+
+I made it because I was too tired to keep watch of the game when rolling for stats. So now it does the watching.
 
 It connects to your phone or emulator over adb, takes screenshots, reads the numbers on them, and taps the same buttons you would. It doesn't touch the game's files, memory or network traffic.
 
@@ -19,15 +21,15 @@ It connects to your phone or emulator over adb, takes screenshots, reads the num
 
 ## What it does
 
-**Sorts your forged items.** It opens the pile, compares each item with what you're wearing, equips the better one and sells the rest. In *Only advise* mode it judges the items you open and leaves the choice to you.
+**Auto forge and auto equip.** It opens the pile, compares each item with what you're wearing, equips the better one and sells the rest. In *Only advise* mode it judges the items you open and leaves the choice to you.
 
-**Works out your build.** *Scan and recommend* reads your gear, pets, mount and stats, then simulates main quest battles to find which roll to replace first and whether you should go ranged or melee.
+**Finds your best build.** *Scan and recommend* reads your gear, pets, mount and stats, then simulates main quest battles to find which roll to replace first and whether you should go ranged or melee.
 
-**Scores what you own.** Every item, pet and mount gets a percentage, either for how high it rolled or for how well it fits your build.
+**Scores your gear, pets and mounts.** Every one of them gets a percentage, either for how high it rolled or for how well it fits your build.
 
-**Runs the daily stuff.** It joins missions while it's open. One button goes through the offline reward, eggs, research, the forge upgrade, dungeons and league challenges. It never presses a button with a gem price.
+**Runs missions, dungeons and the other daily stuff.** It joins missions while it's open. One button goes through the offline reward, eggs, research, the forge upgrade, dungeons and league challenges. It never presses a button with a gem price.
 
-**Keeps count.** You get your real drop rates next to the official odds, power over time, timers for eggs and research, and Windows or Discord notifications.
+**Tracks drop rates and timers.** You get your real drop rates next to the official forge odds, power over time, timers for eggs and research, and Windows or Discord notifications.
 
 | Equip helper | Best build |
 | --- | --- |
@@ -43,9 +45,9 @@ There are also pages for forge odds, the tech tree, ascension and preset builds,
 
 You need 64-bit Windows 10 (1809 or later) or Windows 11.
 
-1. **Get an Android emulator to run the game on your PC**, for example [BlueStacks](https://www.bluestacks.com/apps/strategy/forge-master-on-pc.html). Set its screen to portrait, 1080x1920, which is what the helper has been used with most. An Android phone on a USB cable should work too.
-2. Install Forge Master in the emulator from the Play Store, sign in and set the game to English. Scanning only recognises English names.
-3. Turn on adb, which lets the helper see the screen and tap. In BlueStacks it is called [Android Debug Bridge](https://support.bluestacks.com/hc/en-us/articles/23925869130381-How-to-enable-Android-Debug-Bridge-on-BlueStacks-5) and is under *Settings > Advanced*. On a phone, turn on *Settings > Developer options > USB debugging* and accept the prompt.
+1. **Get an Android emulator to run the game on your PC**, for example [BlueStacks](https://www.bluestacks.com/apps/strategy/forge-master-on-pc.html). Set its screen to portrait, 1080x1920, which is what the app has been used with most. An Android phone on a USB cable should work too.
+2. Install Forge Master: Idle RPG in the emulator from the Play Store, sign in and set the game to English. Scanning only recognises English names.
+3. Turn on adb, which lets the app see the screen and tap. In BlueStacks it is called [Android Debug Bridge](https://support.bluestacks.com/hc/en-us/articles/23925869130381-How-to-enable-Android-Debug-Bridge-on-BlueStacks-5) and is under *Settings > Advanced*. On a phone, turn on *Settings > Developer options > USB debugging* and accept the prompt.
 4. Download the zip from the [latest release](../../releases/latest) and extract it to a normal folder such as Documents.
 5. Open `ForgeMaster.exe` (or `ForgeMaster.bat`, which does the same) and press the round arrow at the top. If your emulator doesn't show up, choose *Connect by address* in the menu beside it. The address is usually `127.0.0.1:5555`.
 6. In the game's Auto Forge window, tick *Continue forging when target equipment is found*.
@@ -57,7 +59,7 @@ From version 1.2 the app updates itself: when a new version is out, a bar at the
 Python and adb are included, so there is nothing to install. Windows may warn you about the download because it isn't signed: *More info*, then *Run anyway*.
 
 > [!CAUTION]
-> Selling can't be undone. The helper sells everything it doesn't equip, so check your settings before you let it run. If it can't read an item, it stops.
+> Selling can't be undone. The app sells everything it doesn't equip, so check your settings before you let it run. If it can't read an item, it stops.
 
 ## How it decides
 
@@ -94,7 +96,7 @@ What changed in each version is in the [changelog](CHANGELOG.md).
 - [Forge Master Calculator & Wiki](https://github.com/1vcian/fm) by 1vcian, for the formulas, game data and battle engine (MIT).
 - [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) and [RapidOCR](https://github.com/RapidAI/RapidOCR) for the text recognition models (Apache 2.0).
 
-This is an unofficial fan project and has nothing to do with Lessmore. Forge Master, its artwork and its data belong to their owners.
+Forge Master Companion is an unofficial fan project and has nothing to do with Lessmore. Forge Master, its artwork and its data belong to their owners.
 
 This is not an open source licence: please ask before you reuse the code. [LICENSE](LICENSE) has the details.
 

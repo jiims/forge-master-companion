@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 STRINGS: Mapping[str, str] = {
-    "window_title": "Forge Master Helper",
+    "window_title": "Forge Master Companion",
     "page_equip": "Equip helper",
     "page_build": "My build",
     "page_forge": "Forge odds",

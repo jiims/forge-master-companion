@@ -15,11 +15,11 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "CompanyName", "jiims"
-            VALUE "FileDescription", "Forge Master Helper"
+            VALUE "FileDescription", "Forge Master Companion"
             VALUE "FileVersion", VERSION
             VALUE "InternalName", "ForgeMaster"
             VALUE "OriginalFilename", "ForgeMaster.exe"
-            VALUE "ProductName", "Forge Master Helper"
+            VALUE "ProductName", "Forge Master Companion"
             VALUE "ProductVersion", VERSION
         END
     END

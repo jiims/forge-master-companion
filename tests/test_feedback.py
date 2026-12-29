@@ -42,7 +42,7 @@ def test_github_opens_with_the_words(window, opened, kind, start) -> None:
     dialog.send.click()
     title, body = read(opened[0])
     assert title == f"{start}Eggs & pets #2 = 50%+"
-    assert body.startswith(words) and "Forge Master Helper 1." in body
+    assert body.startswith(words) and "Forge Master Companion 1." in body
     assert not dialog.isVisible() and not dialog.title.text() and not dialog.words.toPlainText()
 
 
